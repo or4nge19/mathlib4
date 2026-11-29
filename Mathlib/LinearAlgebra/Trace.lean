@@ -91,6 +91,23 @@ theorem trace_eq_matrix_trace (f : M →ₗ[R] M) :
     traceAux_eq R b b.reindexFinsetRange]
 
 variable {R} in
+@[simp]
+theorem trace_conj' {N : Type*} [AddCommMonoid N] [Module R N] (f : M →ₗ[R] M)
+    (e : M ≃ₗ[R] N) : trace R N (e.conj f) = trace R M f := by
+  classical
+  by_cases hM : ∃ s : Finset M, Nonempty (Basis s R M)
+  · obtain ⟨s, ⟨b⟩⟩ := hM
+    rw [trace_eq_matrix_trace R (b.map e), trace_eq_matrix_trace R b]
+    congr 1
+    ext i j
+    simp [toMatrix_apply, LinearEquiv.conj_apply]
+  · rw [trace, trace, dite_eq_right hM, dite_eq_right ?_, LinearMap.zero_apply,
+      LinearMap.zero_apply]
+    rintro ⟨s, ⟨b⟩⟩
+    exact hM ⟨s.image e.symm, ⟨(b.map e.symm).reindex
+      ((e.symm.toEquiv.image s).trans (Set.equivOfEq Finset.coe_image.symm))⟩⟩
+
+variable {R} in
 @[simp] theorem _root_.Matrix.trace_toLin_eq (A : Matrix ι ι R) (b : Basis ι R M) :
     LinearMap.trace R _ (Matrix.toLin b b A) = A.trace := by
   simp [trace_eq_matrix_trace R b]
@@ -294,23 +311,6 @@ variable [Module.Free R M] [Module.Finite R M] [Module.Free R P] [Module.Finite 
 lemma trace_comp_cycle' (f : M →ₗ[R] N) (g : N →ₗ[R] P) (h : P →ₗ[R] M) :
     trace R P ((g ∘ₗ f) ∘ₗ h) = trace R M ((h ∘ₗ g) ∘ₗ f) := by
   rw [trace_comp_comm', ← comp_assoc]
-
-@[simp]
-theorem trace_conj' (f : M →ₗ[R] M) (e : M ≃ₗ[R] N) : trace R N (e.conj f) = trace R M f := by
-  classical
-  by_cases hM : ∃ s : Finset M, Nonempty (Basis s R M)
-  · obtain ⟨s, ⟨b⟩⟩ := hM
-    have := Module.Finite.of_basis b
-    have := (Module.free_def R M).mpr ⟨_, ⟨b⟩⟩
-    have := Module.Finite.of_basis (b.map e)
-    have := (Module.free_def R N).mpr ⟨_, ⟨(b.map e).reindex (e.toEquiv.image _)⟩⟩
-    rw [e.conj_apply, trace_comp_comm', ← comp_assoc, LinearEquiv.comp_coe,
-      LinearEquiv.self_trans_symm, LinearEquiv.refl_toLinearMap, id_comp]
-  · rw [trace, trace, dite_eq_right hM, dite_eq_right ?_, LinearMap.zero_apply,
-      LinearMap.zero_apply]
-    rintro ⟨s, ⟨b⟩⟩
-    exact hM ⟨s.image e.symm, ⟨(b.map e.symm).reindex
-      ((e.symm.toEquiv.image s).trans (Set.equivOfEq Finset.coe_image.symm))⟩⟩
 
 @[simp] theorem trace_map {K V W : Type*} [Field K] [AddCommGroup V] [Module K V] [AddCommGroup W]
     [Module K W] {F : Type*} [EquivLike F (End K V) (End K W)] [AlgEquivClass F K _ _]
