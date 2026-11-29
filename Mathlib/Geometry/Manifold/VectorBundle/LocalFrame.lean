@@ -82,7 +82,8 @@ the model fiber `F`.
 ## Note
 
 This file proves smoothness criteria in terms of coefficients for local frames induced by a
-trivialization. A fully frame-intrinsic converse for `IsLocalFrameOn` will be added later.
+trivialization. The converse for arbitrary local frames is proven in
+`Mathlib/Geometry/Manifold/VectorBundle/LocalFrame/Coordinates.lean`.
 
 ## Implementation notes
 
@@ -197,9 +198,20 @@ lemma coeff_apply_of_mem (hs : IsLocalFrameOn I F n s u) (hx : x ∈ u) (t : Π 
     hs.coeff i x (t x) = (hs.toBasisAt hx).repr (t x) i := by
   simp [coeff, hx]
 
+/-- The `i`-th coefficient of the `j`-th frame vector is the Kronecker delta. -/
+lemma coeff_apply_frame [DecidableEq ι] (hs : IsLocalFrameOn I F n s u) (hx : x ∈ u) (i j : ι) :
+    hs.coeff i x (s j x) = if j = i then 1 else 0 := by
+  rw [hs.coeff_apply_of_mem hx (s j), ← hs.toBasisAt_coe hx j, Basis.repr_self]
+  simp [Finsupp.single_apply]
+
+/-- A vector in the fibre at `x ∈ u` is the sum of the frame vectors weighted by its
+coefficients. -/
+lemma sum_coeff_smul [Fintype ι] (hs : IsLocalFrameOn I F n s u) (hx : x ∈ u) (v : V x) :
+    ∑ i, hs.coeff i x v • s i x = v := by
+  simpa [coeff, hx] using (Basis.sum_repr (hs.toBasisAt hx) v)
+
 lemma coeff_sum_eq [Fintype ι] (hs : IsLocalFrameOn I F n s u) (t : Π x : M, V x) (hx : x ∈ u) :
-    t x = ∑ i, hs.coeff i x (t x) • (s i x) := by
-  simpa [coeff, hx] using (Basis.sum_repr (hs.toBasisAt hx) (t x)).symm
+    t x = ∑ i, hs.coeff i x (t x) • (s i x) := (hs.sum_coeff_smul hx (t x)).symm
 
 lemma eq_of_coeff_eq [Finite ι] (hs : IsLocalFrameOn I F n s u) (hx : x ∈ u)
     {t t' : Π x : M, V x}
