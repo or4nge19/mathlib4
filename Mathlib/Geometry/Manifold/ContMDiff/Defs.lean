@@ -758,21 +758,19 @@ theorem contMDiffOn_iff_source_of_mem_maximalAtlas
   apply contMDiffWithinAt_congr_set
   simp_rw [e.extend_symm_preimage_inter_range_eventuallyEqSet hs (hs hx)]
 
-/-- A function is `C^n` within a set at a point, for `n : ℕ` or `n = ω`,
-if and only if it is `C^n` on a neighborhood of this point. -/
-theorem contMDiffWithinAt_iff_contMDiffOn_nhds
-    [IsManifold I n M] [IsManifold I' n M'] (hn : n ≠ ∞) :
-    ContMDiffWithinAt I I' n f s x ↔ ∃ u ∈ 𝓝[insert x s] x, ContMDiffOn I I' n f u := by
-  -- WLOG, `x ∈ s`, otherwise we add `x` to `s`
+/-- If a function is `C^n` within a set at a point, then it is `C^m` on a neighborhood of this
+point within the set, for any `m ≤ n` with `m` finite or `n = ω`. -/
+theorem ContMDiffWithinAt.exists_mem_nhdsWithin_contMDiffOn
+    [IsManifold I m M] [IsManifold I' m M'] (h : ContMDiffWithinAt I I' n f s x)
+    (hm : m ≤ n) (h' : m = ∞ → n = ω) :
+    ∃ u ∈ 𝓝[insert x s] x, ContMDiffOn I I' m f u := by
   wlog hxs : x ∈ s generalizing s
-  · rw [← contMDiffWithinAt_insert_self, this (mem_insert _ _), insert_idem]
+  · rw [← contMDiffWithinAt_insert_self] at h
+    simpa only [insert_idem] using this h (mem_insert _ _)
   rw [insert_eq_of_mem hxs]
-  -- The `←` implication is trivial
-  refine ⟨fun h ↦ ?_, fun ⟨u, hmem, hu⟩ ↦
-    (hu _ (mem_of_mem_nhdsWithin hxs hmem)).mono_of_mem_nhdsWithin hmem⟩
   -- The property is true in charts. Let `v` be a good neighborhood in the chart where the function
   -- is `Cⁿ`.
-  rcases (contMDiffWithinAt_iff'.1 h).2.contDiffOn le_rfl (by simp [hn]) with ⟨v, hmem, hsub, hv⟩
+  rcases (contMDiffWithinAt_iff'.1 h).2.contDiffOn hm h' with ⟨v, hmem, hsub, hv⟩
   have hxs' : extChartAt I x x ∈ (extChartAt I x).target ∩
       (extChartAt I x).symm ⁻¹' (s ∩ f ⁻¹' (extChartAt I' (f x)).source) :=
     ⟨(extChartAt I x).map_source (mem_extChartAt_source _), by rwa [extChartAt_to_inv], by
@@ -791,6 +789,16 @@ theorem contMDiffWithinAt_iff_contMDiffOn_nhds
     rwa [contMDiffOn_iff_of_subset_source' hv₁ hv₂, PartialEquiv.image_symm_image_of_subset_target]
     exact hsub.trans inter_subset_left
 
+/-- A function is `C^n` within a set at a point, for `n : ℕ` or `n = ω`,
+if and only if it is `C^n` on a neighborhood of this point. -/
+theorem contMDiffWithinAt_iff_contMDiffOn_nhds
+    [IsManifold I n M] [IsManifold I' n M'] (hn : n ≠ ∞) :
+    ContMDiffWithinAt I I' n f s x ↔ ∃ u ∈ 𝓝[insert x s] x, ContMDiffOn I I' n f u := by
+  refine ⟨fun h ↦ h.exists_mem_nhdsWithin_contMDiffOn le_rfl (by simp [hn]), ?_⟩
+  rw [← contMDiffWithinAt_insert_self]
+  rintro ⟨u, hu, h⟩
+  exact (h _ (mem_of_mem_nhdsWithin (mem_insert _ _) hu)).mono_of_mem_nhdsWithin hu
+
 /-- If a function is `C^m` within a set at a point, for some finite `m`, then it is `C^m` within
 this set on an open set around the basepoint. -/
 theorem ContMDiffWithinAt.contMDiffOn'
@@ -800,17 +808,9 @@ theorem ContMDiffWithinAt.contMDiffOn'
     ∃ u, IsOpen u ∧ x ∈ u ∧ ContMDiffOn I I' m f (insert x s ∩ u) := by
   have : IsManifold I m M := .of_le hm
   have : IsManifold I' m M' := .of_le hm
-  match m with
-  | (m : ℕ) | ω =>
-    rcases (contMDiffWithinAt_iff_contMDiffOn_nhds (by simp)).1 (h.of_le hm) with ⟨t, ht, h't⟩
-    rcases mem_nhdsWithin.1 ht with ⟨u, u_open, xu, hu⟩
-    rw [inter_comm] at hu
-    exact ⟨u, u_open, xu, h't.mono hu⟩
-  | ∞ =>
-    rcases (contMDiffWithinAt_iff_contMDiffOn_nhds (by simp [h'])).1 h with ⟨t, ht, h't⟩
-    rcases mem_nhdsWithin.1 ht with ⟨u, u_open, xu, hu⟩
-    rw [inter_comm] at hu
-    exact ⟨u, u_open, xu, (h't.mono hu).of_le hm⟩
+  obtain ⟨t, ht, hft⟩ := h.exists_mem_nhdsWithin_contMDiffOn hm h'
+  obtain ⟨u, hu, hxu, hut⟩ := mem_nhdsWithin.1 ht
+  exact ⟨u, hu, hxu, hft.mono (inter_comm _ _ ▸ hut)⟩
 
 /-- If a function is `C^m` within a set at a point, for some finite `m`, then it is `C^m` within
 this set on a neighborhood of the basepoint. -/
