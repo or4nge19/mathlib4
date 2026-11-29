@@ -121,7 +121,8 @@ theorem tensorial_derivMetricTensorAux₂ (σ : Π x, V x) (hσ : MDiffAt (T% σ
       cov.isCovariantDerivativeOnUniv.add hτ hτ', inner_add_right]
     abel
 
-variable {I} [ContMDiffVectorBundle 1 F V I] in
+variable {I}
+
 /-- The tensor `(X, σ, τ) ↦ X g(σ, τ) - g(∇_X σ, τ) - g(σ, ∇_X τ)` defining when a connection
 `∇` on a Riemannian bundle `(M, V)` is compatible with the metric `g`. -/
 public noncomputable def derivMetricTensor [FiniteDimensional ℝ F] (x : M) :
@@ -131,7 +132,6 @@ public noncomputable def derivMetricTensor [FiniteDimensional ℝ F] (x : M) :
 
 variable {X : Π x : M, TangentSpace I x}
 
-variable {I} [ContMDiffVectorBundle 1 F V I] in
 public theorem derivMetricTensor_apply [FiniteDimensional ℝ F] (x : M)
     (hσ : MDiffAt (T% σ) x) (hτ : MDiffAt (T% τ) x) :
     cov.derivMetricTensor x (σ x) (τ x) (X x) =
@@ -139,7 +139,6 @@ public theorem derivMetricTensor_apply [FiniteDimensional ℝ F] (x : M)
   unfold derivMetricTensor
   rw [TensorialAt.mkHom₂_apply _ _ hσ hτ, derivMetricTensorAux_apply]
 
-variable {I} [ContMDiffVectorBundle 1 F V I] in
 public theorem derivMetricTensor_apply_eq_extend [FiniteDimensional ℝ F]
     (X₀ : TangentSpace I x) (σ₀ τ₀ : V x) :
     cov.derivMetricTensor x σ₀ τ₀ X₀ =
@@ -148,13 +147,10 @@ public theorem derivMetricTensor_apply_eq_extend [FiniteDimensional ℝ F]
         - inner ℝ σ₀ (cov (FiberBundle.extend F τ₀) x X₀) := by
   simp [derivMetricTensor, TensorialAt.mkHom₂_apply_eq_extend]
 
-variable {I} [ContMDiffVectorBundle 1 F V I] in
 /-- Predicate saying that a connection `∇` on a Riemannian bundle `(V, g)` is compatible with the
 ambient metric, i.e. for all differentiable vector fields `X` on `M` and sections `σ` and `τ` of
 `V`, we have `X ⟨σ, τ⟩ = ⟨∇_X σ, τ⟩ + ⟨σ, ∇_X τ⟩`. -/
 public def IsMetricCompatible [FiniteDimensional ℝ F] : Prop := derivMetricTensor cov = 0
-
-variable {I} [ContMDiffVectorBundle 1 F V I]
 
 variable {cov} in
 public lemma IsMetricCompatible.mvfderiv_inner_eq [FiniteDimensional ℝ F]

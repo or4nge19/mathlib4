@@ -12,7 +12,7 @@ public import Mathlib.Topology.Algebra.Module.TransferInstance
 public import Mathlib.Topology.VectorBundle.FiniteDimensional
 
 import Mathlib.Geometry.Manifold.Notation
-import Mathlib.Geometry.Manifold.VectorBundle.LocalFrame
+import Mathlib.Geometry.Manifold.VectorBundle.MDifferentiable
 
 /-!
 # The tensoriality criterion
@@ -35,6 +35,14 @@ fibre `W x`), the construction produces a continuous linear map `V x →L[𝕜] 
 
 * `TensorialAt.mkHom₂`: An operation on sections of `V` and `V'` which is tensorial at `x` in both
   arguments defines a continuous bilinear map out of `V x` and `V' x`.
+
+## Implementation notes
+
+The criterion only needs the fibres to be finite-dimensional: no regularity of the bundle itself
+(such as `ContMDiffVectorBundle 1 F V I`) is assumed. Indeed, a section differentiable at `x` and
+vanishing at `x` is expanded in the preferred trivialization at `x` along the sections
+`y ↦ (trivializationAt F V x).symmL 𝕜 y b` for a basis `b` of `F`; these are constant in the
+trivialization, hence differentiable at `x` for any vector bundle.
 -/
 
 open Bundle FiberBundle Module
@@ -126,43 +134,44 @@ theorem sum (hΦ : TensorialAt I F Φ x) {ι : Type*} {s : Finset ι} (σ : ι �
       exact hΦ.add (hσ.1) (.sum_section hσ.2)
 
 variable [CompleteSpace 𝕜] [FiniteDimensional 𝕜 F] [FiniteDimensional 𝕜 F']
-  [ContMDiffVectorBundle 1 F V I] [ContMDiffVectorBundle 1 F' V' I]
+
+/-- An operation tensorial at `x` vanishes on any section which is differentiable at `x` and
+vanishes at `x`. -/
+theorem eq_zero_of_eq_zero
+    {Φ : (Π x : M, V x) → A} {x : M} (hΦ : TensorialAt I F Φ x) {τ : Π x : M, V x}
+    (hτ : MDiffAt (T% τ) x) (hτx : τ x = 0) : Φ τ = 0 := by
+  have hx := FiberBundle.mem_baseSet_trivializationAt F V x
+  have ha (i : Fin (finrank 𝕜 F)) : MDiffAt (fun y => (finBasis 𝕜 F).equivFun
+      ((trivializationAt F V x) ⟨y, τ y⟩).2 i) x :=
+    (ContinuousLinearMap.proj i ∘L
+      (finBasis 𝕜 F).equivFun.toContinuousLinearEquiv.toContinuousLinearMap).mdifferentiableAt.comp
+      x ((mdifferentiableAt_section I τ).1 hτ)
+  have hs (i : Fin (finrank 𝕜 F)) :
+      MDiffAt (T% fun y => (trivializationAt F V x).symmL 𝕜 y (finBasis 𝕜 F i)) x := by
+    refine (mdifferentiableAt_section _ _).2 ((mdifferentiableAt_const :
+      MDifferentiableAt I 𝓘(𝕜, F) (fun _ : M => finBasis 𝕜 F i) x).congr_of_eventuallyEq ?_)
+    filter_upwards [(trivializationAt F V x).open_baseSet.mem_nhds hx] with y hy
+    rw [(trivializationAt F V x).symmL_apply hy, (trivializationAt F V x).apply_mk_symm hy]
+  refine (hΦ.local hτ (MDifferentiableAt.sum_section (s := Finset.univ) fun i _ =>
+    (ha i).smul_section (hs i)) ?_).trans ((hΦ.sum _ fun i _ => (ha i).smul_section (hs i)).trans
+      (Finset.sum_eq_zero fun i _ => (hΦ.smul (ha i) (hs i)).trans ?_))
+  · filter_upwards [(trivializationAt F V x).open_baseSet.mem_nhds hx] with y hy
+    calc τ y = (trivializationAt F V x).symmL 𝕜 y ((trivializationAt F V x) ⟨y, τ y⟩).2 := by
+          rw [(trivializationAt F V x).symmL_apply hy,
+            (trivializationAt F V x).symm_apply_apply_mk hy]
+      _ = _ := by
+          conv_lhs => rw [← (finBasis 𝕜 F).sum_equivFun ((trivializationAt F V x) ⟨y, τ y⟩).2]
+          simp only [map_sum, map_smul, Pi.smul_apply']
+  · rw [hτx, ((trivializationAt F V x).linear 𝕜 hx).map_zero, map_zero, Pi.zero_apply, zero_smul]
 
 /-- If the operation `Φ` on sections of a vector bundle `V` is tensorial at `x`, then it depends
 only on the value of the section at `x`. -/
 lemma pointwise (hΦ : TensorialAt I F Φ x) {σ σ' : Π x : M, V x}
     (hσ : MDiffAt (T% σ) x) (hσ' : MDiffAt (T% σ') x) (hσσ' : σ x = σ' x) :
     Φ σ = Φ σ' := by
-  -- Select a local frame `s` for the bundle `V` near `x`,
-  -- and let `c` be the family of linear maps evaluating the coefficients of a section relative to
-  -- this frame
-  let t := trivializationAt F V x
-  have x_mem : x ∈ t.baseSet := FiberBundle.mem_baseSet_trivializationAt F V x
-  let b := Basis.ofVectorSpace 𝕜 F
-  let s := t.localFrame b
-  let c := t.localFrameCoeff I b
-  have hs (i) : MDiffAt (T% (s i)) x :=
-    (contMDiffAt_localFrame_of_mem 1 _ b i x_mem).mdifferentiableAt (by simp)
-  have hc {σ : (x : M) → V x} (hσ : MDiffAt (T% σ) x) (i) :
-      MDiffAt (LinearMap.piApply (c i) σ) x :=
-    mdifferentiableAt_localFrameCoeff b x_mem hσ i
-  -- By the locality of the operation `(Φ · x)`, its value on `σ` agrees with the value of `Φ` on
-  -- the expansion of `σ` into coefficients relative to the frame.
-  have hΦ_eq {σ : (x : M) → V x} (hσ : MDiffAt (T% σ) x) :
-      Φ σ = Φ (fun x' ↦ ∑ i, c i x' (σ x') • s i x') :=
-    hΦ.local hσ
-      (.sum_section fun i _ ↦ (hc hσ i).smul_section (hs i))
-      (t.eventually_eq_localFrame_sum_coeff_smul b x_mem)
-  -- Now evaluate using the tensoriality properties.
-  rw [hΦ_eq hσ, hΦ_eq hσ', hΦ.sum, hΦ.sum]
-  · congr! 1 with i
-    calc Φ ((LinearMap.piApply (c i) σ) • (s i))
-        = c i x (σ x) • Φ (s i) := hΦ.smul (hc hσ i) (hs i)
-      _ = c i x (σ' x) • Φ (s i) := by rw [hσσ']
-      _ = Φ ((LinearMap.piApply (c i) σ') • (s i)) :=
-          hΦ.smul (hc hσ' i) (hs i) |>.symm
-  · exact fun i _ ↦ (hc hσ' i).smul_section (hs i)
-  · exact fun i _ ↦ (hc hσ i).smul_section (hs i)
+  rw [← add_sub_cancel σ' σ, hΦ.add hσ' (mdifferentiableAt_sub_section hσ hσ'),
+    hΦ.eq_zero_of_eq_zero (mdifferentiableAt_sub_section hσ hσ')
+      (by rw [Pi.sub_apply, hσσ', sub_self]), add_zero]
 
 /-- If the operation `Φ` on sections of vector bundles `V` and `V'` is tensorial at `x` in each
 argument, then it depends only on the value of the sections at `x`. -/
