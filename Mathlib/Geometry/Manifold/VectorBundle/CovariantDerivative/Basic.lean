@@ -148,53 +148,65 @@ end changing_set
 -- which will be added in the planned file `CovariantDerivative/Ehresmann.lean`.
 -- In the mean-time we use the following weaker results (which are convenient to apply anyway).
 
+/-- Given a covariant derivative `cov` on a set `s` containing `x`, if sections `σ` and `σ'` agree
+near `x` and are differentiable at `x`, then `cov σ x = cov σ' x`. Only the axioms of a covariant
+derivative at `x` are used, so `s` need not be a neighbourhood of `x`. -/
+lemma congr_of_eventuallyEq_of_mem
+    {cov : (Π x : M, V x) → (Π x : M, TangentSpace I x →L[𝕜] V x)}
+    {s : Set M} (hcov : IsCovariantDerivativeOn F cov s)
+    {σ σ' : Π x : M, V x} {x : M}
+    (hσ : MDiffAt (T% σ) x) (hσ' : MDiffAt (T% σ') x)
+    (hxs : x ∈ s) (hσσ' : ∀ᶠ y in 𝓝 x, σ y = σ' y) :
+    cov σ x = cov σ' x := by
+  classical
+  let t := {y : M | σ y = σ' y}
+  have ht : t ∈ 𝓝 x := hσσ'
+  have hxt : x ∈ t := mem_of_mem_nhds ht
+  let ψ (x' : M) : 𝕜 := if x' ∈ t then 1 else 0
+  have hψx : ψ x = 1 := by simp [ψ, hxt]
+  -- Observe that `ψ • σ = ψ • σ'` as dependent functions.
+  have H (x' : M) : ((ψ : M → 𝕜) • σ) x' = ((ψ : M → 𝕜) • σ') x' := by
+    dsimp [ψ]
+    split_ifs with hx's
+    · simpa using (show σ x' = σ' x' from hx's)
+    · simp
+  have hψ' : HasMFDerivAt I 𝓘(𝕜) ψ x 0 := by
+    have : HasMFDerivAt I 𝓘(𝕜, 𝕜) (fun (_x : M) ↦ (1 : 𝕜)) x 0 := hasMFDerivAt_const ..
+    refine this.congr_of_eventuallyEq ?_
+    apply Filter.eventuallyEq_of_mem ht
+    intro t ht
+    simp [ψ, ht]
+  -- Then, it's a chain of (dependent) equalities.
+  calc cov σ x
+    _ = cov ((ψ : M → 𝕜) • σ) x := by
+      simp [hcov.leibniz hσ hψ'.mdifferentiableAt hxs, hψx, mvfderiv, hψ'.mfderiv]
+    _ = cov ((ψ : M → 𝕜) • σ') x := by rw [funext H]
+    _ = cov σ' x := by
+      simp [hcov.leibniz hσ' hψ'.mdifferentiableAt hxs, hψx, mvfderiv, hψ'.mfderiv]
+
 /-- Given a covariant derivative `cov` on a neighborhood `s` of a point `x`, if sections `σ` and
-`σ'` agree on `s` and are differentiable at `x`, then `cov σ x = cov σ x'`. -/
+`σ'` agree on `s` and are differentiable at `x`, then `cov σ x = cov σ' x`. -/
 lemma congr_of_eqOn
     {cov : (Π x : M, V x) → (Π x : M, TangentSpace I x →L[𝕜] V x)}
     {s : Set M} (hcov : IsCovariantDerivativeOn F cov s)
     {σ σ' : Π x : M, V x} {x : M}
     (hσ : MDiffAt (T% σ) x) (hσ' : MDiffAt (T% σ') x)
     (hxs : s ∈ 𝓝 x) (hσσ' : ∀ x ∈ s, σ x = σ' x) :
-    cov σ x = cov σ' x := by
-  classical
-  have hxs' : x ∈ s := mem_of_mem_nhds hxs
-  let ψ (x' : M) : 𝕜 := if x' ∈ s then 1 else 0
-  have hψx : ψ x = 1 := by simp [ψ, hxs']
-  -- Observe that `ψ • σ = ψ • σ'` as dependent functions.
-  have H (x' : M) : ((ψ : M → 𝕜) • σ) x' = ((ψ : M → 𝕜) • σ') x' := by
-    dsimp [ψ]
-    split_ifs with hx's
-    · simpa using hσσ' _ hx's
-    · simp
-  have hψ' : HasMFDerivAt I 𝓘(𝕜) ψ x 0 := by
-    have : HasMFDerivAt I 𝓘(𝕜, 𝕜) (fun (_x : M) ↦ (1 : 𝕜)) x 0 := hasMFDerivAt_const ..
-    refine this.congr_of_eventuallyEq ?_
-    apply Filter.eventuallyEq_of_mem hxs
-    intro t ht
-    simp [ψ, ht]
-  have := hcov.leibniz hσ hψ'.mdifferentiableAt
-  -- Then, it's a chain of (dependent) equalities.
-  calc cov σ x
-    _ = cov ((ψ : M → 𝕜) • σ) x := by
-      simp [hcov.leibniz hσ hψ'.mdifferentiableAt, hψx, mvfderiv, hψ'.mfderiv]
-    _ = cov ((ψ : M → 𝕜) • σ') x := by rw [funext H]
-    _ = cov σ' x := by
-      simp [hcov.leibniz hσ' hψ'.mdifferentiableAt, hψx, mvfderiv, hψ'.mfderiv]
+    cov σ x = cov σ' x :=
+  hcov.congr_of_eventuallyEq_of_mem hσ hσ' (mem_of_mem_nhds hxs)
+    (Filter.eventually_of_mem hxs hσσ')
 
 open Filter Set in
 /-- Given a covariant derivative `cov` on a neighborhood `s` of a point `x`, if sections `σ` and
-`σ'` agree near `x` and are differentiable at `x`, then `cov σ x = cov σ x'`. -/
+`σ'` agree near `x` and are differentiable at `x`, then `cov σ x = cov σ' x`. -/
 lemma congr_of_eventuallyEq
     {cov : (Π x : M, V x) → (Π x : M, TangentSpace I x →L[𝕜] V x)}
     {s : Set M} (hcov : IsCovariantDerivativeOn F cov s)
     {σ σ' : Π x : M, V x} {x : M}
     (hσ : MDiffAt (T% σ) x) (hσ' : MDiffAt (T% σ') x)
     (hxs : s ∈ 𝓝 x) (hσσ' : ∀ᶠ x in 𝓝 x, σ x = σ' x) :
-    cov σ x = cov σ' x := by
-  rw [eventually_iff_exists_mem] at hσσ'
-  choose s' hs' b using hσσ'
-  exact (hcov.mono inter_subset_left).congr_of_eqOn hσ hσ' (inter_mem hxs hs') fun x hx ↦ b x hx.2
+    cov σ x = cov σ' x :=
+  hcov.congr_of_eventuallyEq_of_mem hσ hσ' (mem_of_mem_nhds hxs) hσσ'
 
 /-! ### Computational properties -/
 
@@ -213,6 +225,22 @@ theorem smul_const (hcov : IsCovariantDerivativeOn F cov s)
     (hσ : MDiffAt (T% σ) x) (hx : x ∈ s := by trivial) :
     cov (a • σ) x = a • cov σ x := by
   simpa [mvfderiv] using! hcov.leibniz (g := fun _ ↦ a) hσ mdifferentiableAt_const
+
+/-- A covariant derivative is additive on finite sums of sections differentiable at the point. -/
+theorem sum [VectorBundle 𝕜 F V] (hcov : IsCovariantDerivativeOn F cov s) {ι : Type*}
+    (t : Finset ι) {σ : ι → Π y, V y} {x : M} (hx : x ∈ s)
+    (hσ : ∀ i ∈ t, MDiffAt (T% (σ i)) x) :
+    cov (fun y ↦ ∑ i ∈ t, σ i y) x = ∑ i ∈ t, cov (σ i) x := by
+  classical
+  induction t using Finset.induction_on with
+  | empty =>
+    simp only [Finset.sum_empty]
+    exact hcov.zero hx
+  | insert i t hi ih =>
+    simp only [Finset.sum_insert hi]
+    exact (hcov.add (hσ _ (Finset.mem_insert_self ..))
+      (MDifferentiableAt.sum_section (fun j hj ↦ hσ j (Finset.mem_insert_of_mem hj))) hx).trans
+      (congrArg (_ + ·) (ih fun j hj ↦ hσ j (Finset.mem_insert_of_mem hj)))
 
 end computational_properties
 
