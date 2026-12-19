@@ -1,7 +1,7 @@
 /-
 Copyright (c) 2020 Anne Baanen. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Kexing Ying, Eric Wieser
+Authors: Kexing Ying, Eric Wieser, Matteo Cipollina
 -/
 module
 
@@ -191,6 +191,17 @@ def weightedSumSquaresCongr (h : w = w') :
     IsometryEquiv (weightedSumSquares R w) (weightedSumSquares R w') where
   __ := LinearEquiv.refl R (ι → R)
   map_app' := by simp [h]
+
+/-- Reindexing a weighted sum of squares along `σ : ι ≃ κ`. The form `∑ w (σ i) xᵢ²` is
+isometric to `∑ w k yₖ²` by `x ↦ x ∘ σ⁻¹`. -/
+noncomputable def isometryEquivWeightedSumSquaresComp {ι κ R : Type*} [Fintype ι] [Fintype κ]
+    [CommSemiring R] (w : κ → R) (σ : ι ≃ κ) :
+    IsometryEquiv (weightedSumSquares R (w ∘ σ)) (weightedSumSquares R w) where
+  __ := LinearEquiv.funCongrLeft R R σ.symm
+  map_app' x := by
+    simp only [weightedSumSquares_apply, Function.comp_apply, smul_eq_mul]
+    rw [← Equiv.sum_comp σ]
+    simp
 
 /-- The isometry between two weighted sum of squares, give that each weight is scaled by the square
 of a unit. -/
