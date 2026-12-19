@@ -6,7 +6,7 @@ Authors: Matteo Cipollina
 module
 
 public import Mathlib.Analysis.InnerProductSpace.Dual
-public import Mathlib.Analysis.InnerProductSpace.Pseudo
+public import Mathlib.Analysis.InnerProductSpace.Pseudo.Basic
 
 /-!
 # Finite-dimensional pseudo-inner product spaces
@@ -14,8 +14,9 @@ public import Mathlib.Analysis.InnerProductSpace.Pseudo
 In finite dimension a pseudo-inner product is strongly nondegenerate: every continuous linear
 functional is `pseudoInner 𝕜 v ·` for some `v`, whatever the topology of `E`. When `E` is a
 topological vector space over a complete field, `v ↦ pseudoInner 𝕜 v ·` is a continuous
-conjugate-linear equivalence onto the dual, the musical isomorphism `♭`, with no separation axiom
-assumed on `E`; on an inner product space it is the Fréchet–Riesz equivalence
+conjugate-linear equivalence onto the dual, the musical isomorphism `♭`. No separation axiom is
+assumed for it: a pseudo-inner product space is Hausdorff anyway
+(`PseudoInnerProductSpace.t2Space`). On an inner product space `♭` is the Fréchet–Riesz equivalence
 `InnerProductSpace.toDual`. Conversely, on a Hausdorff topological vector space every Hermitian
 sesquilinear form with trivial kernel is continuous and defines a pseudo-inner product.
 
@@ -57,12 +58,11 @@ variable {𝕜 E : Type*} [NormedField 𝕜] [StarRing 𝕜] [AddCommGroup E] [M
 /-- In finite dimension every continuous linear functional is `pseudoInner 𝕜 v ·` for some `v`,
 unique by `injective_pseudoInnerSL`. No compatibility of the topology with the vector space
 operations is needed. -/
-lemma surjective_pseudoInnerSL :
-    Function.Surjective (pseudoInnerSL : E →L⋆[𝕜] StrongDual 𝕜 E) := by
+lemma surjective_pseudoInnerSL : Function.Surjective (pseudoInnerSL 𝕜 (E := E)) := by
   let ι : StrongDual 𝕜 E →ₗ[𝕜] Module.Dual 𝕜 E := ContinuousLinearMap.coeLM 𝕜
-  have hι : Function.Injective ι := fun _ _ h ↦ ContinuousLinearMap.coe_injective h
+  have hι : Function.Injective ι := ContinuousLinearMap.coe_injective
   have : FiniteDimensional 𝕜 (StrongDual 𝕜 E) := .of_injective ι hι
-  let φ : E →ₗ⋆[𝕜] StrongDual 𝕜 E := (pseudoInnerSL : E →L⋆[𝕜] StrongDual 𝕜 E).toLinearMap
+  let φ : E →ₗ⋆[𝕜] StrongDual 𝕜 E := (pseudoInnerSL 𝕜).toLinearMap
   let e := LinearEquiv.ofInjective φ injective_pseudoInnerSL
   have hrank := lift_rank_eq_of_equiv_equiv (starRingEnd 𝕜) e.toAddEquiv
     (starRingAut (R := 𝕜)).bijective fun r v ↦ map_smulₛₗ e r v
@@ -73,6 +73,9 @@ lemma surjective_pseudoInnerSL :
   exact LinearMap.range_eq_top.mp (Submodule.eq_top_of_finrank_eq
     (le_antisymm (Submodule.finrank_le _) (hle.trans hrank.le)))
 
+lemma bijective_pseudoInnerSL : Function.Bijective (pseudoInnerSL 𝕜 (E := E)) :=
+  ⟨injective_pseudoInnerSL, surjective_pseudoInnerSL⟩
+
 end NormedField
 
 /-! ### Construction from a sesquilinear form -/
@@ -81,12 +84,14 @@ section OfSesqForm
 
 variable {𝕜 E : Type*} [NontriviallyNormedField 𝕜] [StarRing 𝕜] [ContinuousStar 𝕜]
   [CompleteSpace 𝕜] [AddCommGroup E] [Module 𝕜 E] [TopologicalSpace E] [IsTopologicalAddGroup E]
-  [ContinuousSMul 𝕜 E] [T2Space E] [FiniteDimensional 𝕜 E]
+  [ContinuousSMul 𝕜 E] [FiniteDimensional 𝕜 E]
 
 /-- The pseudo-inner product given by a Hermitian sesquilinear form with trivial left kernel on a
-finite-dimensional space, where continuity is automatic. Over `ℝ` the form is a symmetric bilinear
-form. -/
-abbrev ofSesqForm (B : E →ₗ⋆[𝕜] E →ₗ[𝕜] 𝕜) (hB : B.IsSymm) (hB' : B.SeparatingLeft) :
+finite-dimensional Hausdorff space, where continuity is automatic. Over `ℝ` the form is a symmetric
+bilinear form.
+
+See {library_note}`reducible non-instances`. -/
+abbrev ofSesqForm [T2Space E] (B : E →ₗ⋆[𝕜] E →ₗ[𝕜] 𝕜) (hB : B.IsSymm) (hB' : B.SeparatingLeft) :
     PseudoInnerProductSpace 𝕜 E where
   pseudoInnerSL :=
     { toLinearMap := LinearMap.toContinuousLinearMap.toLinearMap.comp B
@@ -98,16 +103,17 @@ abbrev ofSesqForm (B : E →ₗ⋆[𝕜] E →ₗ[𝕜] 𝕜) (hB : B.IsSymm) (h
   pseudoInner_nondegenerate := hB'
 
 @[simp]
-lemma pseudoInner_ofSesqForm (B : E →ₗ⋆[𝕜] E →ₗ[𝕜] 𝕜) (hB : B.IsSymm)
+lemma pseudoInner_ofSesqForm [T2Space E] (B : E →ₗ⋆[𝕜] E →ₗ[𝕜] 𝕜) (hB : B.IsSymm)
     (hB' : B.SeparatingLeft) (v w : E) :
     (letI := ofSesqForm B hB hB'; pseudoInner 𝕜 v w) = B v w :=
   rfl
 
 /-- In finite dimension every pseudo-inner product is `ofSesqForm` of its sesquilinear form. -/
 lemma ofSesqForm_toLinearMap₁₂ [g : PseudoInnerProductSpace 𝕜 E] :
-    ofSesqForm (pseudoInnerSL : E →L⋆[𝕜] E →L[𝕜] 𝕜).toLinearMap₁₂ isSymm_toLinearMap₁₂
+    haveI := t2Space 𝕜 E
+    ofSesqForm (pseudoInnerSL 𝕜).toLinearMap₁₂ isSymm_toLinearMap₁₂
       separatingLeft_toLinearMap₁₂ = g :=
-  PseudoInnerProductSpace.ext <| ContinuousLinearMap.ext fun _ ↦ ContinuousLinearMap.ext fun _ ↦ rfl
+  ext fun _ _ ↦ rfl
 
 end OfSesqForm
 
@@ -124,23 +130,34 @@ variable (𝕜 E) in
 conjugate-linear, and its inverse `♯` raises indices. -/
 noncomputable def flatEquiv : E ≃L⋆[𝕜] StrongDual 𝕜 E :=
   let e : E ≃ₗ⋆[𝕜] StrongDual 𝕜 E :=
-    .ofBijective (pseudoInnerSL : E →L⋆[𝕜] StrongDual 𝕜 E).toLinearMap
-      ⟨injective_pseudoInnerSL, surjective_pseudoInnerSL⟩
+    .ofBijective (pseudoInnerSL 𝕜).toLinearMap bijective_pseudoInnerSL
   haveI := isModuleTopologyOfFiniteDimensional (𝕜 := 𝕜) (E := StrongDual 𝕜 E)
   { e with
-    continuous_toFun := pseudoInnerSL.continuous
+    continuous_toFun := (pseudoInnerSL 𝕜).continuous
     continuous_invFun :=
       IsModuleTopology.continuous_of_linearMapₛₗ (continuous_star : Continuous (starRingEnd 𝕜))
         e.symm.toLinearMap }
 
 @[simp]
-lemma flatEquiv_apply (v w : E) : flatEquiv 𝕜 E v w = pseudoInner 𝕜 v w :=
+lemma flatEquiv_apply (v : E) : flatEquiv 𝕜 E v = pseudoInnerSL 𝕜 v :=
   rfl
+
+lemma flatEquiv_apply_apply (v w : E) : flatEquiv 𝕜 E v w = pseudoInner 𝕜 v w :=
+  rfl
+
+@[simp]
+lemma flatEquiv_symm_pseudoInnerSL (v : E) : (flatEquiv 𝕜 E).symm (pseudoInnerSL 𝕜 v) = v :=
+  (flatEquiv 𝕜 E).symm_apply_apply v
+
+@[simp]
+lemma pseudoInnerSL_flatEquiv_symm (η : StrongDual 𝕜 E) :
+    pseudoInnerSL 𝕜 ((flatEquiv 𝕜 E).symm η) = η :=
+  (flatEquiv 𝕜 E).apply_symm_apply η
 
 @[simp]
 lemma pseudoInner_flatEquiv_symm_left (η : StrongDual 𝕜 E) (v : E) :
     pseudoInner 𝕜 ((flatEquiv 𝕜 E).symm η) v = η v := by
-  rw [← flatEquiv_apply, ContinuousLinearEquiv.apply_symm_apply]
+  rw [← flatEquiv_apply_apply, ContinuousLinearEquiv.apply_symm_apply]
 
 @[simp]
 lemma pseudoInner_flatEquiv_symm_right (η : StrongDual 𝕜 E) (v : E) :
@@ -154,14 +171,16 @@ end Musical
 section InnerProductSpace
 
 variable {𝕜 F : Type*} [RCLike 𝕜] [NormedAddCommGroup F] [InnerProductSpace 𝕜 F]
-  [FiniteDimensional 𝕜 F] [CompleteSpace F]
+  [FiniteDimensional 𝕜 F]
 
 /-- On a finite-dimensional inner product space the musical isomorphism is the Fréchet–Riesz
 equivalence `InnerProductSpace.toDual`. -/
 @[simp]
-theorem flatEquiv_eq_toDual :
-    flatEquiv 𝕜 F = (InnerProductSpace.toDual 𝕜 F).toContinuousLinearEquiv :=
-  ContinuousLinearEquiv.ext <| funext fun v ↦ ContinuousLinearMap.ext fun w ↦ by simp
+lemma flatEquiv_eq_toDual :
+    haveI := FiniteDimensional.completeSpace 𝕜 F
+    flatEquiv 𝕜 F = (InnerProductSpace.toDual 𝕜 F).toContinuousLinearEquiv := by
+  ext v w
+  simp
 
 end InnerProductSpace
 
