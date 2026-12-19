@@ -179,6 +179,11 @@ theorem toDual_symm_apply {x : E} {y : StrongDual 𝕜 E} : ⟪(toDual 𝕜 E).s
   simp only [LinearIsometryEquiv.apply_symm_apply]
 
 @[simp]
+theorem toDual_symm_apply_right {x : E} {y : StrongDual 𝕜 E} :
+    ⟪x, (toDual 𝕜 E).symm y⟫ = conj (y x) := by
+  rw [← inner_conj_symm, toDual_symm_apply]
+
+@[simp]
 lemma toLinearIsometry_toDual :
     (toDual 𝕜 E).toLinearIsometry = toDualMap 𝕜 E := rfl
 
