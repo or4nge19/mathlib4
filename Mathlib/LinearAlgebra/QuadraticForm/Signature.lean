@@ -35,9 +35,15 @@ results below take this as a hypothesis `hsq : ∀ {x : 𝕜}, 0 ≤ x → IsSqu
 * `QuadraticForm.equivalent_iff_sigPos_eq_and_sigNeg_eq_and_finrank_radical_eq`: over a
   Euclidean field, two quadratic forms on finite-dimensional spaces are equivalent if and only if
   they have the same `sigPos`, `sigNeg` and radical dimension.
-* `QuadraticForm.equivalent_iff_sigPos_eq_and_sigNeg_eq`,
-  `QuadraticForm.equivalent_iff_finrank_eq_and_sigNeg_eq`: the same for forms with trivial
-  radical, which are classified by `sigPos` and `sigNeg`, or by dimension and `sigNeg`.
+* `QuadraticForm.equivalent_iff_sigPos_eq_and_sigNeg_eq_and_finrank_eq`: the same with the
+  dimension of the spaces in place of that of the radicals.
+* `QuadraticForm.equivalent_iff_sigPos_eq_and_sigNeg_eq`: on one space, `sigPos` and `sigNeg`
+  classify, with no hypothesis on the radicals.
+* `QuadraticForm.equivalent_iff_sigPos_eq_and_sigNeg_eq_of_radical_eq_bot`,
+  `QuadraticForm.equivalent_iff_finrank_eq_and_sigPos_eq_of_radical_eq_bot`,
+  `QuadraticForm.equivalent_iff_finrank_eq_and_sigNeg_eq_of_radical_eq_bot`: forms with trivial
+  radical are classified by `sigPos` and `sigNeg`, by dimension and `sigPos`, or by dimension and
+  `sigNeg`.
 
 The hypothesis on squares cannot be dropped: over `ℚ`, the forms `x ↦ x ^ 2` and `x ↦ 2 * x ^ 2`
 have the same signature but are not equivalent.
@@ -339,19 +345,42 @@ theorem equivalent_iff_sigPos_eq_and_sigNeg_eq_and_finrank_radical_eq
     cases s <;> simp only [sign_eq_zero_iff, sign_eq_neg_one_iff, sign_eq_one_iff] <;> assumption
   have e (s : SignType) : {i // sign (w i) = s} ≃ {j // sign (w' j) = s} :=
     Fintype.equivOfCardEq (by simpa only [Nat.card_eq_fintype_card] using hcard s)
-  have hσ (i) : sign (w' (Equiv.ofFiberEquiv e i)) = sign (w i) := Equiv.ofFiberEquiv_map e i
+  have hσ : (fun i ↦ (sign (w i) : 𝕜)) = (fun j ↦ (sign (w' j) : 𝕜)) ∘ Equiv.ofFiberEquiv e :=
+    funext fun i ↦ by rw [Function.comp_apply, Equiv.ofFiberEquiv_map e i]
   have hsign : Equivalent (weightedSumSquares 𝕜 fun i ↦ (sign (w i) : 𝕜))
-      (weightedSumSquares 𝕜 fun j ↦ (sign (w' j) : 𝕜)) :=
-    ⟨.trans (weightedSumSquaresCongr (funext fun i ↦ by simp only [Function.comp_apply, hσ]))
-      (weightedSumSquaresReindex _ (.ofFiberEquiv e)).symm⟩
+      (weightedSumSquares 𝕜 fun j ↦ (sign (w' j) : 𝕜)) := by
+    rw [hσ]
+    exact (weightedSumSquaresReindex_equivalent _ _).symm
   exact hw.trans <| (equivalent_weightedSumSquares_sign hsq).trans <|
     hsign.trans <| (equivalent_weightedSumSquares_sign hsq).symm.trans hw'.symm
+
+/-- **Sylvester's law of inertia**, classification with the dimension of the spaces in place of
+that of the radicals: over a Euclidean field, two quadratic forms on finite-dimensional spaces are
+equivalent if and only if they have the same `sigPos` and `sigNeg` and the spaces have the same
+dimension. -/
+theorem equivalent_iff_sigPos_eq_and_sigNeg_eq_and_finrank_eq
+    [FiniteDimensional 𝕜 M] [FiniteDimensional 𝕜 M'] (hsq : ∀ {x : 𝕜}, 0 ≤ x → IsSquare x) :
+    Equivalent Q Q' ↔ sigPos Q = sigPos Q' ∧ sigNeg Q = sigNeg Q' ∧
+      Module.finrank 𝕜 M = Module.finrank 𝕜 M' := by
+  have h := sigPos_add_sigNeg_add_radical (Q := Q)
+  have h' := sigPos_add_sigNeg_add_radical (Q := Q')
+  rw [equivalent_iff_sigPos_eq_and_sigNeg_eq_and_finrank_radical_eq hsq]
+  lia
+
+/-- **Sylvester's law of inertia** on one space: over a Euclidean field, two quadratic forms on the
+same finite-dimensional space are equivalent if and only if they have the same `sigPos` and
+`sigNeg`. No hypothesis on the radicals is needed. -/
+theorem equivalent_iff_sigPos_eq_and_sigNeg_eq {Q₁ Q₂ : QuadraticForm 𝕜 M}
+    [FiniteDimensional 𝕜 M] (hsq : ∀ {x : 𝕜}, 0 ≤ x → IsSquare x) :
+    Equivalent Q₁ Q₂ ↔ sigPos Q₁ = sigPos Q₂ ∧ sigNeg Q₁ = sigNeg Q₂ := by
+  rw [equivalent_iff_sigPos_eq_and_sigNeg_eq_and_finrank_eq hsq]
+  lia
 
 /-- **Sylvester's law of inertia** for nondegenerate forms: over a Euclidean field, two quadratic
 forms with trivial radical on finite-dimensional spaces are equivalent if and only if they have the
 same `sigPos` and `sigNeg`. A hypothesis `hQ : Q.Nondegenerate` is passed as
 `hQ.radical_eq_bot`. -/
-theorem equivalent_iff_sigPos_eq_and_sigNeg_eq [FiniteDimensional 𝕜 M]
+theorem equivalent_iff_sigPos_eq_and_sigNeg_eq_of_radical_eq_bot [FiniteDimensional 𝕜 M]
     [FiniteDimensional 𝕜 M'] (hsq : ∀ {x : 𝕜}, 0 ≤ x → IsSquare x) (hQ : Q.radical = ⊥)
     (hQ' : Q'.radical = ⊥) :
     Equivalent Q Q' ↔ sigPos Q = sigPos Q' ∧ sigNeg Q = sigNeg Q' := by
@@ -359,17 +388,29 @@ theorem equivalent_iff_sigPos_eq_and_sigNeg_eq [FiniteDimensional 𝕜 M]
     finrank_bot]
   exact ⟨fun h ↦ ⟨h.1, h.2.1⟩, fun h ↦ ⟨h.1, h.2, rfl⟩⟩
 
+/-- **Sylvester's law of inertia** for nondegenerate forms, by dimension and `sigPos`: over a
+Euclidean field, two quadratic forms with trivial radical on finite-dimensional spaces are
+equivalent if and only if the spaces have the same dimension and the forms the same `sigPos`. A
+hypothesis `hQ : Q.Nondegenerate` is passed as `hQ.radical_eq_bot`. -/
+theorem equivalent_iff_finrank_eq_and_sigPos_eq_of_radical_eq_bot [FiniteDimensional 𝕜 M]
+    [FiniteDimensional 𝕜 M'] (hsq : ∀ {x : 𝕜}, 0 ≤ x → IsSquare x) (hQ : Q.radical = ⊥)
+    (hQ' : Q'.radical = ⊥) :
+    Equivalent Q Q' ↔ Module.finrank 𝕜 M = Module.finrank 𝕜 M' ∧ sigPos Q = sigPos Q' := by
+  rw [equivalent_iff_sigPos_eq_and_sigNeg_eq_of_radical_eq_bot hsq hQ hQ',
+    ← sigPos_add_sigNeg_of_radical_eq_bot hQ, ← sigPos_add_sigNeg_of_radical_eq_bot hQ']
+  lia
+
 /-- **Sylvester's law of inertia** for nondegenerate forms, by dimension and `sigNeg`: over a
 Euclidean field, two quadratic forms with trivial radical on finite-dimensional spaces are
 equivalent if and only if the spaces have the same dimension and the forms the same `sigNeg`. A
 hypothesis `hQ : Q.Nondegenerate` is passed as `hQ.radical_eq_bot`. -/
-theorem equivalent_iff_finrank_eq_and_sigNeg_eq [FiniteDimensional 𝕜 M]
+theorem equivalent_iff_finrank_eq_and_sigNeg_eq_of_radical_eq_bot [FiniteDimensional 𝕜 M]
     [FiniteDimensional 𝕜 M'] (hsq : ∀ {x : 𝕜}, 0 ≤ x → IsSquare x) (hQ : Q.radical = ⊥)
     (hQ' : Q'.radical = ⊥) :
     Equivalent Q Q' ↔ Module.finrank 𝕜 M = Module.finrank 𝕜 M' ∧ sigNeg Q = sigNeg Q' := by
-  rw [equivalent_iff_sigPos_eq_and_sigNeg_eq hsq hQ hQ', ← sigPos_add_sigNeg_of_radical_eq_bot hQ,
-    ← sigPos_add_sigNeg_of_radical_eq_bot hQ']
-  exact ⟨fun ⟨h₁, h₂⟩ ↦ ⟨by lia, h₂⟩, fun ⟨h₁, h₂⟩ ↦ ⟨by lia, h₂⟩⟩
+  rw [equivalent_iff_sigPos_eq_and_sigNeg_eq_of_radical_eq_bot hsq hQ hQ',
+    ← sigPos_add_sigNeg_of_radical_eq_bot hQ, ← sigPos_add_sigNeg_of_radical_eq_bot hQ']
+  lia
 
 end Classification
 
