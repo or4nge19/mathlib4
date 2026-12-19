@@ -151,15 +151,9 @@ variable {ι ι' : Type*}
 of `f.det`. -/
 theorem map_orientation_eq_det_inv_smul [Finite ι] (e : Basis ι R M) (x : Orientation R M ι)
     (f : M ≃ₗ[R] M) : Orientation.map ι f x = (LinearEquiv.det f)⁻¹ • x := by
-  cases nonempty_fintype ι
-  let := Classical.decEq ι
   induction x using Module.Ray.ind with | h g hg =>
   rw [Orientation.map_apply, smul_rayOfNeZero, ray_eq_iff, Units.smul_def,
-    (g.compLinearMap f.symm).eq_smul_basis_det e, g.eq_smul_basis_det e,
-    AlternatingMap.compLinearMap_apply, _root_.smul_apply,
-    show (fun i ↦ (LinearEquiv.symm f).toLinearMap (e i)) = (LinearEquiv.symm f).toLinearMap ∘ e
-    by rfl, Basis.det_comp, Basis.det_self, mul_one, smul_eq_mul, mul_comm, mul_smul,
-    LinearEquiv.coe_inv_det]
+    g.compLinearMap_eq_det_smul_of_basis e, LinearEquiv.coe_inv_det]
 
 variable [Fintype ι] [DecidableEq ι] [Fintype ι'] [DecidableEq ι']
 

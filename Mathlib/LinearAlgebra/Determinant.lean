@@ -747,14 +747,35 @@ end Module.Basis
 /-- An endomorphism `L` scales a top-degree alternating map, with values in any module, by
 `LinearMap.det L`. The basis only witnesses that the degree is the rank; `Basis.det_comp` is the
 case `f = e.det`. -/
-theorem AlternatingMap.compLinearMap_eq_det_smul {ι : Type*} [Finite ι] (e : Basis ι R M)
-    {N : Type*} [AddCommGroup N] [Module R N] (f : M [⋀^ι]→ₗ[R] N) (L : M →ₗ[R] M) :
+theorem AlternatingMap.compLinearMap_eq_det_smul_of_basis {ι : Type*} [Finite ι]
+    (e : Basis ι R M) {N : Type*} [AddCommGroup N] [Module R N] (f : M [⋀^ι]→ₗ[R] N)
+    (L : M →ₗ[R] M) :
     f.compLinearMap L = LinearMap.det L • f := by
   cases nonempty_fintype ι
   classical
   rw [f.eq_smulRight_basis_det e]
   ext v
   simp [← comp_def, mul_smul]
+
+/-- An endomorphism `L` of a finite free module of rank at most `Nat.card ι` scales an alternating
+map of degree `ι`, with values in any module, by `LinearMap.det L`. Below the rank the map is zero
+(`AlternatingMap.eq_zero_of_span_eq_top_of_card_lt`). The bound is needed: on `Fin 2 → ℚ`, the
+first coordinate, of degree `Fin 1`, is fixed by the projection onto the first axis, whose
+determinant is `0`. -/
+theorem AlternatingMap.compLinearMap_eq_det_smul {ι : Type*} [Finite ι] [Module.Free R M]
+    [Module.Finite R M] (h : finrank R M ≤ Nat.card ι) {N : Type*} [AddCommGroup N] [Module R N]
+    (f : M [⋀^ι]→ₗ[R] N) (L : M →ₗ[R] M) :
+    f.compLinearMap L = LinearMap.det L • f := by
+  cases subsingleton_or_nontrivial R
+  · have := Module.subsingleton R N
+    ext
+    exact Subsingleton.elim _ _
+  rcases h.eq_or_lt with h | h
+  · exact f.compLinearMap_eq_det_smul_of_basis
+      ((finBasisOfFinrankEq R M h).reindex (Finite.equivFin ι).symm) L
+  · cases nonempty_fintype ι
+    obtain rfl := f.eq_zero_of_span_eq_top_of_card_lt (finBasis R M).span_eq (by simpa using h)
+    simp
 
 set_option backward.isDefEq.respectTransparency false in
 @[simp]

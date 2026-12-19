@@ -133,6 +133,13 @@ lemma alternatizeUncurryFin_curryLeft (f : M [⋀^Fin (n + 1)]→ₗ[R] N) :
   ext v
   simp [alternatizeUncurryFin_apply, ← map_insertNth]
 
+/-- `alternatizeUncurryFin (f.curryLeft ∘ₗ A)` applies `A` to each argument of `f` in turn and
+sums the results. Its case `A = LinearMap.id` is `alternatizeUncurryFin_curryLeft`. -/
+theorem alternatizeUncurryFin_curryLeft_comp_apply (f : M [⋀^Fin (n + 1)]→ₗ[R] N)
+    (A : M →ₗ[R] M) (v : Fin (n + 1) → M) :
+    alternatizeUncurryFin (f.curryLeft ∘ₗ A) v = ∑ i, f (update v i (A (v i))) := by
+  simp [alternatizeUncurryFin_apply, ← insertNth_removeNth, map_insertNth]
+
 variable {S : Type*} [Monoid S] [DistribMulAction S N] [SMulCommClass R S N]
 
 @[simp]

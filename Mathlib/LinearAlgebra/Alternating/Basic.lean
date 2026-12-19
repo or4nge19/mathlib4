@@ -912,6 +912,22 @@ theorem Module.Basis.ext_alternating {f g : N₁ [⋀^ι]→ₗ[R'] N₂} (e : B
     rw [coe_multilinearMap, coe_multilinearMap, f.map_eq_zero_of_not_injective _ this,
       g.map_eq_zero_of_not_injective _ this]
 
+omit [Finite ι] in
+/-- An alternating map of degree `ι` vanishes on a module spanned by fewer than `card ι` vectors.
+Compare `exteriorPower.subsingleton_of_span_eq_top_of_card_lt`. -/
+theorem AlternatingMap.eq_zero_of_span_eq_top_of_card_lt [Fintype ι₁] [Fintype ι] {g : ι₁ → N₁}
+    (hg : Submodule.span R' (Set.range g) = ⊤) (h : Fintype.card ι₁ < Fintype.card ι)
+    (f : N₁ [⋀^ι]→ₗ[R'] N₂) : f = 0 := by
+  classical
+  ext v
+  choose c hc using fun i ↦
+    (Submodule.mem_span_range_iff_exists_fun R').1 (hg ▸ Submodule.mem_top : v i ∈ _)
+  rw [← funext hc, zero_apply, ← coe_multilinearMap, MultilinearMap.map_sum]
+  refine Finset.sum_eq_zero fun r _ ↦ ?_
+  rw [MultilinearMap.map_smul_univ, coe_multilinearMap,
+    f.map_eq_zero_of_not_injective (fun i ↦ g (r i)) fun hr ↦
+      (Fintype.card_le_of_injective r (hr.of_comp (f := g))).not_gt h, smul_zero]
+
 end Basis
 
 variable {R' : Type*} {M'' M₂'' N'' N₂'' : Type*} [CommSemiring R'] [AddCommMonoid M'']
