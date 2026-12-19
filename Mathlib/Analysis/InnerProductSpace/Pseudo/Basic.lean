@@ -24,8 +24,8 @@ and it is the fibre of a pseudo-Riemannian metric.
 * `InnerProductSpace.toPseudoInnerProductSpace`: an inner product space is a pseudo-inner product
   space, with `pseudoInner 𝕜 = inner 𝕜` by `rfl`.
 * `PseudoInnerProductSpace.neg`: the opposite form.
-* `PseudoInnerProductSpace.induced`: the form pulled back along an injective continuous linear map
-  with dense range.
+* `PseudoInnerProductSpace.induced`: the form pulled back along a continuous linear map, when the
+  pulled-back form is nondegenerate.
 
 The finite-dimensional theory, the construction `PseudoInnerProductSpace.ofSesqForm` from a
 sesquilinear form and the musical isomorphism `PseudoInnerProductSpace.flatEquiv`, is in
@@ -68,13 +68,16 @@ No compatibility of the topology with the vector space operations is assumed: re
 it assume it. The scalars are a normed field because the strong topology on `StrongDual 𝕜 E` is
 defined over one; the involution is the star operation of `𝕜`, trivial on `ℝ`.
 
-The form is continuous in its second argument, and `pseudoInnerSL 𝕜` is continuous into the strong
-dual: the form is hypocontinuous, in the sense of
+The form is continuous in its second argument, and its curried form `pseudoInnerSL 𝕜` is continuous
+into the strong dual: this is hypocontinuity in the sense of
 `ContinuousLinearMap.continuous_of_continuous_uncurry`, which is weaker in general than joint
 continuity. Joint continuity is not part of the definition; it holds when `E` is a normed space
 (`continuous_pseudoInner`). The form is continuous in its first argument when the involution of `𝕜`
-is continuous (`continuous_pseudoInner_left`). Points are always separated by the continuous
-functionals `pseudoInner 𝕜 v ·`, so `E` is Hausdorff (`PseudoInnerProductSpace.t2Space`).
+is continuous (`continuous_pseudoInner_left`), or when scalar multiplication on `E` is continuous,
+as on a topological vector space (`continuous_pseudoInner_left_of_continuousSMul`); in the second
+case the involution is continuous anyway, unless `E` is trivial
+(`PseudoInnerProductSpace.continuousStar_of_continuousSMul`). Points are always separated by the
+continuous functionals `pseudoInner 𝕜 v ·`, so `E` is Hausdorff (`PseudoInnerProductSpace.t2Space`).
 
 *Pseudo* is meant as in pseudo-Riemannian geometry and pseudo-Euclidean space: the form need not be
 definite, but it is nondegenerate. It is not the *pseudo* of `PseudoMetricSpace`; positive
@@ -324,6 +327,26 @@ lemma continuous_pseudoInner_left [ContinuousStar 𝕜] (w : E) :
     Continuous fun v ↦ pseudoInner 𝕜 v w :=
   (continuous_star.comp (continuous_pseudoInner_right w)).congr fun v ↦ pseudoInner_conj_symm v w
 
+/-- The form is continuous in its first argument when scalar multiplication on `E` is continuous,
+whatever the involution: evaluation at `w` is continuous on the strong dual. -/
+@[fun_prop]
+lemma continuous_pseudoInner_left_of_continuousSMul [ContinuousSMul 𝕜 E] (w : E) :
+    Continuous fun v ↦ pseudoInner 𝕜 v w :=
+  (continuous_eval_const w).comp (pseudoInnerSL 𝕜).continuous
+
+variable (E) in
+/-- On a nonzero pseudo-inner product space with continuous scalar multiplication the involution
+of `𝕜` is continuous: `star t` is `pseudoInner 𝕜 (t • v) w / pseudoInner 𝕜 v w` whenever
+`pseudoInner 𝕜 v w ≠ 0`. -/
+lemma PseudoInnerProductSpace.continuousStar_of_continuousSMul [ContinuousSMul 𝕜 E]
+    [Nontrivial E] : ContinuousStar 𝕜 := by
+  obtain ⟨v, hv⟩ := exists_ne (0 : E)
+  obtain ⟨w, hw⟩ := not_forall.mp (mt (eq_zero_of_pseudoInner_left_eq_zero 𝕜) hv)
+  have hc : Continuous fun t : 𝕜 ↦ pseudoInner 𝕜 (t • v) w * (pseudoInner 𝕜 v w)⁻¹ := by
+    fun_prop
+  refine ⟨hc.congr fun t ↦ ?_⟩
+  rw [pseudoInner_smul_left, mul_assoc, mul_inv_cancel₀ hw, mul_one, starRingEnd_apply]
+
 end NormedField
 
 /-- A pseudo-inner product space is Hausdorff: the continuous functionals `pseudoInner 𝕜 v ·`
@@ -394,8 +417,8 @@ section InnerProductSpace
 
 variable {𝕜 F : Type*} [RCLike 𝕜] [NormedAddCommGroup F] [InnerProductSpace 𝕜 F]
 
-/-- An inner product space is a pseudo-inner product space, whose form is the inner product. -/
 -- See note [lower instance priority]
+/-- An inner product space is a pseudo-inner product space, whose form is the inner product. -/
 noncomputable instance (priority := 100) InnerProductSpace.toPseudoInnerProductSpace :
     PseudoInnerProductSpace 𝕜 F where
   pseudoInnerSL := innerSL 𝕜
@@ -434,28 +457,45 @@ lemma pseudoInner_neg [PseudoInnerProductSpace 𝕜 E] (v w : E) :
     (letI := neg 𝕜 E; pseudoInner 𝕜 v w) = -pseudoInner 𝕜 v w :=
   rfl
 
+@[simp]
+lemma pseudoInnerSL_neg [PseudoInnerProductSpace 𝕜 E] :
+    (letI := neg 𝕜 E; pseudoInnerSL 𝕜 (E := E)) = -pseudoInnerSL 𝕜 :=
+  rfl
+
 /-! ### Pullback -/
 
-/-- The form pulled back along an injective continuous linear map with dense range, such as the
-inclusion of a dense subspace or a continuous linear equivalence.
+/-- Along an injective continuous linear map with dense range, such as a continuous linear
+equivalence or the inclusion of a dense subspace, the pulled-back form is nondegenerate: this is
+the hypothesis of `PseudoInnerProductSpace.induced`. -/
+lemma nondegenerate_of_injective_of_denseRange [PseudoInnerProductSpace 𝕜 E] {G : Type*}
+    [FunLike G F E] [ContinuousLinearMapClass G 𝕜 F E] (f : G) (hf : Function.Injective f)
+    (hf' : DenseRange f) (v : F) (h : ∀ w, pseudoInner 𝕜 (f v) (f w) = 0) : v = 0 :=
+  hf <| (eq_zero_of_pseudoInner_left_eq_zero 𝕜 fun w ↦
+    congr_fun (hf'.equalizer (continuous_pseudoInner_right (f v)) continuous_const
+      (funext h)) w).trans (map_zero f).symm
+
+/-- The form pulled back along a continuous linear map `f`, when the pulled-back form is
+nondegenerate: for instance along an injective map with dense range
+(`nondegenerate_of_injective_of_denseRange`), or along the inclusion of a subspace on which the
+form is nondegenerate. Dense range is not necessary: on `ℝ × ℝ` with the form
+`x.2 * y.1 + x.1 * y.2`, the diagonal `t ↦ (t, t)` does not have dense range, yet the pulled-back
+form `2 * t * s` is nondegenerate.
 
 See {library_note}`reducible non-instances`. -/
 abbrev induced [PseudoInnerProductSpace 𝕜 E] {G : Type*} [FunLike G F E]
-    [ContinuousLinearMapClass G 𝕜 F E] (f : G) (hf : Function.Injective f) (hf' : DenseRange f) :
-    PseudoInnerProductSpace 𝕜 F where
+    [ContinuousLinearMapClass G 𝕜 F E] (f : G)
+    (hf : ∀ v, (∀ w, pseudoInner 𝕜 (f v) (f w) = 0) → v = 0) : PseudoInnerProductSpace 𝕜 F where
   pseudoInnerSL :=
     let g : F →L[𝕜] E := ⟨LinearMap.ofClass f, map_continuous f⟩
     ((ContinuousLinearMap.precomp 𝕜 g).comp (pseudoInnerSL 𝕜)).comp g
   pseudoInner_conj_symm v w := pseudoInner_conj_symm (f v) (f w)
-  pseudoInner_nondegenerate v h := hf <| (eq_zero_of_pseudoInner_left_eq_zero 𝕜 fun w ↦
-    congr_fun (hf'.equalizer (continuous_pseudoInner_right (f v)) continuous_const
-      (funext h)) w).trans (map_zero f).symm
+  pseudoInner_nondegenerate := hf
 
 @[simp]
 lemma pseudoInner_induced [PseudoInnerProductSpace 𝕜 E] {G : Type*} [FunLike G F E]
-    [ContinuousLinearMapClass G 𝕜 F E] (f : G) (hf : Function.Injective f) (hf' : DenseRange f)
-    (v w : F) :
-    (letI := induced f hf hf'; pseudoInner 𝕜 v w) = pseudoInner 𝕜 (f v) (f w) :=
+    [ContinuousLinearMapClass G 𝕜 F E] (f : G)
+    (hf : ∀ v, (∀ w, pseudoInner 𝕜 (f v) (f w) = 0) → v = 0) (v w : F) :
+    (letI := induced f hf; pseudoInner 𝕜 v w) = pseudoInner 𝕜 (f v) (f w) :=
   rfl
 
 end PseudoInnerProductSpace

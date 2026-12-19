@@ -121,22 +121,26 @@ end OfSesqForm
 
 section Musical
 
-variable {𝕜 E : Type*} [NontriviallyNormedField 𝕜] [StarRing 𝕜] [ContinuousStar 𝕜]
-  [CompleteSpace 𝕜] [AddCommGroup E] [Module 𝕜 E] [TopologicalSpace E] [IsTopologicalAddGroup E]
+variable {𝕜 E : Type*} [NontriviallyNormedField 𝕜] [StarRing 𝕜] [CompleteSpace 𝕜]
+  [AddCommGroup E] [Module 𝕜 E] [TopologicalSpace E] [IsTopologicalAddGroup E]
   [ContinuousSMul 𝕜 E] [FiniteDimensional 𝕜 E] [PseudoInnerProductSpace 𝕜 E]
 
 variable (𝕜 E) in
 /-- The musical isomorphism `♭ : v ↦ pseudoInner 𝕜 v ·` from `E` onto its dual. It is
-conjugate-linear, and its inverse `♯` raises indices. -/
+conjugate-linear, and its inverse `♯` raises indices. The involution of `𝕜` need not be assumed
+continuous: unless `E` is trivial, it is (`continuousStar_of_continuousSMul`). -/
 noncomputable def flatEquiv : E ≃L⋆[𝕜] StrongDual 𝕜 E :=
   let e : E ≃ₗ⋆[𝕜] StrongDual 𝕜 E :=
     .ofBijective (pseudoInnerSL 𝕜).toLinearMap bijective_pseudoInnerSL
-  haveI := isModuleTopologyOfFiniteDimensional (𝕜 := 𝕜) (E := StrongDual 𝕜 E)
   { e with
     continuous_toFun := (pseudoInnerSL 𝕜).continuous
-    continuous_invFun :=
-      IsModuleTopology.continuous_of_linearMapₛₗ (continuous_star : Continuous (starRingEnd 𝕜))
-        e.symm.toLinearMap }
+    continuous_invFun := by
+      obtain _ | _ := subsingleton_or_nontrivial E
+      · exact continuous_of_const fun _ _ ↦ Subsingleton.elim _ _
+      · have := continuousStar_of_continuousSMul (𝕜 := 𝕜) E
+        have := isModuleTopologyOfFiniteDimensional (𝕜 := 𝕜) (E := StrongDual 𝕜 E)
+        exact IsModuleTopology.continuous_of_linearMapₛₗ
+          (continuous_star : Continuous (starRingEnd 𝕜)) e.symm.toLinearMap }
 
 @[simp]
 lemma flatEquiv_apply (v : E) : flatEquiv 𝕜 E v = pseudoInnerSL 𝕜 v :=
@@ -174,7 +178,8 @@ variable {𝕜 F : Type*} [RCLike 𝕜] [NormedAddCommGroup F] [InnerProductSpac
   [FiniteDimensional 𝕜 F]
 
 /-- On a finite-dimensional inner product space the musical isomorphism is the Fréchet–Riesz
-equivalence `InnerProductSpace.toDual`. -/
+equivalence `InnerProductSpace.toDual`. So `simp` rewrites `flatEquiv 𝕜 F v` to
+`InnerProductSpace.toDual 𝕜 F v`, which is `innerSL 𝕜 v` by `InnerProductSpace.toDual_apply`. -/
 @[simp]
 lemma flatEquiv_eq_toDual :
     haveI := FiniteDimensional.completeSpace 𝕜 F
