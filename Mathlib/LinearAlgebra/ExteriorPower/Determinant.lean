@@ -34,7 +34,7 @@ variable {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M]
 theorem map_eq_det_smul [Module.Free R M] [Module.Finite R M] {n : ℕ} (h : finrank R M ≤ n)
     (L : M →ₗ[R] M) : map n L = LinearMap.det L • LinearMap.id := by
   ext : 1
-  rw [map_comp_ιMulti, AlternatingMap.compLinearMap_eq_det_smul (by simpa using h)]
-  rfl
+  rw [map_comp_ιMulti, AlternatingMap.compLinearMap_eq_det_smul (by simpa using h),
+    LinearMap.smul_compAlternatingMap, LinearMap.id_compAlternatingMap]
 
 end exteriorPower

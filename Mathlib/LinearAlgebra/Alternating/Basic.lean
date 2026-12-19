@@ -461,6 +461,11 @@ theorem smul_compAlternatingMap [Monoid S] [DistribMulAction S N₂] [SMulCommCl
     (g : N →ₗ[R] N₂) (s : S) (f : M [⋀^ι]→ₗ[R] N) :
     (s • g).compAlternatingMap f = s • g.compAlternatingMap f := rfl
 
+@[simp]
+theorem id_compAlternatingMap (f : M [⋀^ι]→ₗ[R] N) :
+    LinearMap.id.compAlternatingMap f = f :=
+  rfl
+
 variable (S) in
 /-- `LinearMap.compAlternatingMap` as an `S`-linear map. -/
 @[simps]
