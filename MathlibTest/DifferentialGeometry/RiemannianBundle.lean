@@ -2,7 +2,7 @@ module
 import Mathlib.Geometry.Manifold.Riemannian.Basic
 
 /-!
-# Tests for the `IsContMDiffRiemannianBundle` instances
+# Tests for the `IsContMDiffPseudoRiemannianBundle` instances of Riemannian bundles
 
 A Riemannian bundle structure defined by a `C^n` metric is found to be `C^n` by instance search, and
 a search that does not involve such a metric does not pay for that instance.
@@ -26,14 +26,14 @@ variable
 /-- The bundle structure defined by a `C^n` metric is `C^n`. -/
 example (g : ContMDiffRiemannianMetric IB n F E) :
     letI : RiemannianBundle E := ⟨g.toRiemannianMetric⟩
-    IsContMDiffRiemannianBundle IB n F E :=
+    IsContMDiffPseudoRiemannianBundle IB n F E :=
   letI : RiemannianBundle E := ⟨g.toRiemannianMetric⟩
   inferInstance
 
 /-- The bundle structure defined by a `C^∞` metric is `C^1`. -/
 example (g : ContMDiffRiemannianMetric IB ∞ F E) :
     letI : RiemannianBundle E := ⟨g.toRiemannianMetric⟩
-    IsContMDiffRiemannianBundle IB 1 F E :=
+    IsContMDiffPseudoRiemannianBundle IB 1 F E :=
   letI : RiemannianBundle E := ⟨g.toRiemannianMetric⟩
   inferInstance
 
@@ -46,10 +46,10 @@ section NormedSpace
 
 variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F]
 
-example : IsContMDiffRiemannianBundle 𝓘(ℝ, F) ω F (fun x : F ↦ TangentSpace 𝓘(ℝ, F) x) :=
+example : IsContMDiffPseudoRiemannianBundle 𝓘(ℝ, F) ω F (fun x : F ↦ TangentSpace 𝓘(ℝ, F) x) :=
   inferInstance
 
-example : IsContMDiffRiemannianBundle 𝓘(ℝ, F) 1 F (fun x : F ↦ TangentSpace 𝓘(ℝ, F) x) :=
+example : IsContMDiffPseudoRiemannianBundle 𝓘(ℝ, F) 1 F (fun x : F ↦ TangentSpace 𝓘(ℝ, F) x) :=
   inferInstance
 
 end NormedSpace
@@ -60,9 +60,9 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
   [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
   [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
-  [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
+  [IsContMDiffPseudoRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
 
-set_option maxHeartbeats 1000 in -- uses about 320 as of 2026-12-10
-example : IsContMDiffRiemannianBundle I 1 E (fun x : M ↦ TangentSpace I x) := inferInstance
+set_option maxHeartbeats 1000 in -- uses about 280 as of 2026-12-19
+example : IsContMDiffPseudoRiemannianBundle I 1 E (fun x : M ↦ TangentSpace I x) := inferInstance
 
 end Speed

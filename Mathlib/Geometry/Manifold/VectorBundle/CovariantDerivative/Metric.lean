@@ -91,7 +91,7 @@ lemma derivMetricTensorAux_apply (σ τ : Π x : M, V x) {x : M} (X₀ : Tangent
   rfl
 
 -- From now on, assume `V` is a vector bundle endowed with a `C¹` Riemannian metric.
-variable [VectorBundle ℝ F V] [IsContMDiffRiemannianBundle I 1 F V] {x : M}
+variable [VectorBundle ℝ F V] [IsContMDiffPseudoRiemannianBundle I 1 F V] {x : M}
 
 theorem tensorial_derivMetricTensorAux₁ (τ : Π x, V x) (hτ : MDiffAt (T% τ) x) :
     TensorialAt I F (derivMetricTensorAux I cov · τ x) x where

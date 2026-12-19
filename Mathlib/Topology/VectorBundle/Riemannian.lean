@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.InnerProductSpace.LinearMap
 public import Mathlib.Topology.VectorBundle.Constructions
 public import Mathlib.Topology.VectorBundle.Hom
+public import Mathlib.Topology.VectorBundle.PseudoRiemannian
 
 /-! # Riemannian vector bundles
 
@@ -15,9 +16,10 @@ Given a real vector bundle over a topological space whose fibers are all endowed
 product, we say that this bundle is Riemannian if the inner product depends continuously on the
 base point.
 
-We introduce a typeclass `[IsContinuousRiemannianBundle F E]` registering this property.
-Under this assumption, we show that the inner product of two continuous maps into the same fibers
-of the bundle is a continuous function.
+This property is `[IsContinuousPseudoRiemannianBundle F E]`, for the pseudo-inner products
+`InnerProductSpace.toPseudoInnerProductSpace` on the fibers: see
+`Mathlib.Topology.VectorBundle.PseudoRiemannian`. Under this assumption, we show that the inner
+product of two continuous maps into the same fibers of the bundle is a continuous function.
 
 If one wants to endow an existing vector bundle with a Riemannian metric, there is a subtlety:
 the inner product space structure on the fibers should give rise to a topology on the fibers
@@ -27,9 +29,9 @@ product on the fibers defining the same topology as the original one. Given this
 construct `NormedAddCommGroup` and `InnerProductSpace` instances on the fibers, compatible in a
 defeq way with the initial topology. If the data used to register the instance `RiemannianBundle E`
 depends continuously on the base point, we register automatically an instance of
-`[IsContinuousRiemannianBundle F E]` (and similarly if the data is smooth).
+`[IsContinuousPseudoRiemannianBundle F E]` (and similarly if the data is smooth).
 
-The general theory should be built assuming `[IsContinuousRiemannianBundle F E]`, while the
+The general theory should be built assuming `[IsContinuousPseudoRiemannianBundle F E]`, while the
 `[RiemannianBundle E]` mechanism is only to build data in specific situations, for instance for
 the tangent bundle. As instances related to Riemannian bundles are both costly and quite specific,
 they are scoped to the `Bundle` namespace.
@@ -54,40 +56,30 @@ variable
 local notation "⟪" x ", " y "⟫" => inner ℝ x y
 
 variable (F E) in
-/-- Consider a real vector bundle in which each fiber is endowed with an inner product.
-We say that the bundle is _Riemannian_ if the inner product depends continuously on the base point.
-This assumption is spelled `IsContinuousRiemannianBundle F E` where `F` is the model fiber,
-and `E : B → Type*` is the bundle. -/
-class IsContinuousRiemannianBundle : Prop where
-  /-- There exists a bilinear form, depending continuously on the basepoint and defining the
-  inner product in the fibers. This is expressed as an existence statement so that it is Prop-valued
-  in terms of existing data, the inner product on the fibers and the fiber bundle structure. -/
-  exists_continuous : ∃ g : (Π x, E x →L[ℝ] E x →L[ℝ] ℝ),
-    Continuous (fun (x : B) ↦ TotalSpace.mk' (F →L[ℝ] F →L[ℝ] ℝ) x (g x))
-    ∧ ∀ (x : B) (v w : E x), ⟪v, w⟫ = g x v w
+/-- A continuous Riemannian bundle is a continuous pseudo-Riemannian bundle whose fibers have an
+inner product. -/
+@[deprecated IsContinuousPseudoRiemannianBundle +typeChanged (since := "2026-12-19")]
+abbrev IsContinuousRiemannianBundle : Prop := IsContinuousPseudoRiemannianBundle F E
 
-section Trivial
-
-variable {F₁ : Type*} [NormedAddCommGroup F₁] [InnerProductSpace ℝ F₁]
+set_option linter.deprecated false in
+@[deprecated IsContinuousPseudoRiemannianBundle.exists_continuous +typeChanged
+  (since := "2026-12-19")]
+lemma IsContinuousRiemannianBundle.exists_continuous [IsContinuousRiemannianBundle F E] :
+    ∃ g : (Π x, E x →L[ℝ] E x →L[ℝ] ℝ),
+      Continuous (fun (x : B) ↦ TotalSpace.mk' (F →L[ℝ] F →L[ℝ] ℝ) x (g x))
+      ∧ ∀ (x : B) (v w : E x), ⟪v, w⟫ = g x v w :=
+  IsContinuousPseudoRiemannianBundle.exists_continuous
 
 /-- A trivial vector bundle, in which the model fiber has an inner product,
 is a Riemannian bundle. -/
-instance : IsContinuousRiemannianBundle F₁ (Bundle.Trivial B F₁) := by
-  refine ⟨fun x ↦ innerSL ℝ, ?_, fun x v w ↦ rfl⟩
-  rw [continuous_iff_continuousAt]
-  intro x
-  rw [FiberBundle.continuousAt_totalSpace]
-  refine ⟨continuousAt_id, ?_⟩
-  convert! continuousAt_const (y := innerSL ℝ)
-  ext v w
-  simp [hom_trivializationAt_apply, inCoordinates]
-
-end Trivial
+instance {F₁ : Type*} [NormedAddCommGroup F₁] [InnerProductSpace ℝ F₁] :
+    IsContinuousPseudoRiemannianBundle F₁ (Bundle.Trivial B F₁) :=
+  Bundle.Trivial.isContinuousPseudoRiemannianBundle (F₁ := F₁)
 
 section Continuous
 
 variable
-  {M : Type*} [TopologicalSpace M] [h : IsContinuousRiemannianBundle F E]
+  {M : Type*} [TopologicalSpace M] [h : IsContinuousPseudoRiemannianBundle F E]
   {b : M → B} {v w : ∀ x, E (b x)} {s : Set M} {x : M}
 
 /-- Given two continuous maps into the same fibers of a continuous Riemannian bundle,
@@ -95,26 +87,16 @@ their inner product is continuous. Version with `ContinuousWithinAt`. -/
 lemma ContinuousWithinAt.inner_bundle
     (hv : ContinuousWithinAt (fun m ↦ (v m : TotalSpace F E)) s x)
     (hw : ContinuousWithinAt (fun m ↦ (w m : TotalSpace F E)) s x) :
-    ContinuousWithinAt (fun m ↦ ⟪v m, w m⟫) s x := by
-  rcases h.exists_continuous with ⟨g, g_cont, hg⟩
-  have hf : ContinuousWithinAt b s x := by
-    simp only [FiberBundle.continuousWithinAt_totalSpace] at hv
-    exact hv.1
-  simp only [hg]
-  have : ContinuousWithinAt
-      (fun m ↦ TotalSpace.mk' ℝ (E := Bundle.Trivial B ℝ) (b m) (g (b m) (v m) (w m))) s x :=
-    (g_cont.continuousAt.comp_continuousWithinAt hf).clm_bundle_apply₂ (F₁ := F) (F₂ := F) hv hw
-  simp only [FiberBundle.continuousWithinAt_totalSpace] at this
-  exact this.2
+    ContinuousWithinAt (fun m ↦ ⟪v m, w m⟫) s x :=
+  hv.pseudoInner_bundle hw
 
 /-- Given two continuous maps into the same fibers of a continuous Riemannian bundle,
 their inner product is continuous. Version with `ContinuousAt`. -/
 lemma ContinuousAt.inner_bundle
     (hv : ContinuousAt (fun m ↦ (v m : TotalSpace F E)) x)
     (hw : ContinuousAt (fun m ↦ (w m : TotalSpace F E)) x) :
-    ContinuousAt (fun b ↦ ⟪v b, w b⟫) x := by
-  simp only [← continuousWithinAt_univ] at hv hw ⊢
-  exact ContinuousWithinAt.inner_bundle hv hw
+    ContinuousAt (fun b ↦ ⟪v b, w b⟫) x :=
+  hv.pseudoInner_bundle hw
 
 /-- Given two continuous maps into the same fibers of a continuous Riemannian bundle,
 their inner product is continuous. Version with `ContinuousOn`. -/
@@ -122,16 +104,15 @@ lemma ContinuousOn.inner_bundle
     (hv : ContinuousOn (fun m ↦ (v m : TotalSpace F E)) s)
     (hw : ContinuousOn (fun m ↦ (w m : TotalSpace F E)) s) :
     ContinuousOn (fun b ↦ ⟪v b, w b⟫) s :=
-  fun x hx ↦ (hv x hx).inner_bundle (hw x hx)
+  hv.pseudoInner_bundle hw
 
 /-- Given two continuous maps into the same fibers of a continuous Riemannian bundle,
 their inner product is continuous. -/
 lemma Continuous.inner_bundle
     (hv : Continuous (fun m ↦ (v m : TotalSpace F E)))
     (hw : Continuous (fun m ↦ (w m : TotalSpace F E))) :
-    Continuous (fun b ↦ ⟪v b, w b⟫) := by
-  simp only [continuous_iff_continuousAt] at hv hw ⊢
-  exact fun x ↦ (hv x).inner_bundle (hw x)
+    Continuous (fun b ↦ ⟪v b, w b⟫) :=
+  hv.pseudoInner_bundle hw
 
 variable (F E)
 
@@ -165,6 +146,7 @@ lemma eventually_norm_symmL_trivializationAt_self_comp_lt (x : B) {r : ℝ} (hr 
       simpa using inv_lt_one_of_one_lt₀ (by nlinarith)
     exact (A.and B').exists
   rcases h.exists_continuous with ⟨g, g_cont, hg⟩
+  simp only [pseudoInner_eq_inner] at hg
   let g' : B → F →L[ℝ] F →L[ℝ] ℝ := fun y ↦
     inCoordinates F E (F →L[ℝ] ℝ) (fun x ↦ E x →L[ℝ] ℝ) x y x y (g y)
   have hg' : ContinuousAt g' x := by
@@ -269,6 +251,7 @@ lemma eventually_norm_symmL_trivializationAt_comp_self_lt (x : B) {r : ℝ} (hr 
       simpa using hr'.trans_le (le_abs_self _)
     exact (A.and B').exists
   rcases h.exists_continuous with ⟨g, g_cont, hg⟩
+  simp only [pseudoInner_eq_inner] at hg
   let g' : B → F →L[ℝ] F →L[ℝ] ℝ := fun y ↦
     inCoordinates F E (F →L[ℝ] ℝ) (fun x ↦ E x →L[ℝ] ℝ) x y x y (g y)
   have hg' : ContinuousAt g' x := by
@@ -408,11 +391,11 @@ creating diamonds. Use as follows:
   space on the fibers;
 * `instance : RiemannianBundle E := ⟨g.toRiemannianMetric⟩` where
   `g : ContinuousRiemannianMetric F E` registers the inner product space on the fibers, and the fact
-  that it varies continuously (i.e., a `[IsContinuousRiemannianBundle]` instance).
+  that it varies continuously (i.e., a `[IsContinuousPseudoRiemannianBundle]` instance).
 * `instance : RiemannianBundle E := ⟨g.toRiemannianMetric⟩` where
   `g : ContMDiffRiemannianMetric IB n F E` registers the inner product space on the fibers, and the
-  fact that it varies smoothly (and continuously), i.e., `[IsContMDiffRiemannianBundle]` and
-  `[IsContinuousRiemannianBundle]` instances.
+  fact that it varies smoothly (and continuously), i.e., `[IsContMDiffPseudoRiemannianBundle]`
+  and `[IsContinuousPseudoRiemannianBundle]` instances.
 
 Note that this is only useful when there is a preexisting topology in the fibers of a vector
 bundle, like for the tangent bundle. This should _not_ be used to express theorems for general
@@ -420,7 +403,7 @@ bundles with a metric. Instead, use
 ```
 variable {E : B → Type*} [TopologicalSpace (TotalSpace F E)]
   [∀ x, NormedAddCommGroup (E x)] [∀ x, InnerProductSpace ℝ (E x)]
-  [FiberBundle F E] [VectorBundle ℝ F E] [IsContinuousRiemannianBundle F E]
+  [FiberBundle F E] [VectorBundle ℝ F E] [IsContinuousPseudoRiemannianBundle F E]
 ```
 -/
 class RiemannianBundle where
@@ -503,14 +486,36 @@ def ContinuousRiemannianMetric.toRiemannianMetric (g : ContinuousRiemannianMetri
     simp only [A]
     fun_prop
 
-/-- If a Riemannian bundle structure is defined using `g.toRiemannianMetric` where `g` is
-a `ContinuousRiemannianMetric`, then we make sure typeclass inference can infer automatically
-that the bundle is a continuous Riemannian bundle. -/
+/-- The Riemannian bundle structure defined by a continuous metric `g` is continuous. -/
+lemma ContinuousRiemannianMetric.isContinuousPseudoRiemannianBundle
+    (g : ContinuousRiemannianMetric F E) :
+    letI : RiemannianBundle E := ⟨g.toRiemannianMetric⟩
+    IsContinuousPseudoRiemannianBundle F E :=
+  letI : RiemannianBundle E := ⟨g.toRiemannianMetric⟩
+  ⟨g.inner, g.continuous, fun _ _ _ ↦ rfl⟩
+
+@[deprecated (since := "2026-12-19")]
+alias instIsContinuousRiemannianBundle :=
+  ContinuousRiemannianMetric.isContinuousPseudoRiemannianBundle
+
+variable (F) in
+/-- The Riemannian bundle structure `h` is the one defined by the continuous metric `g`. This class
+lets typeclass inference find `g` from `h`: see
+`isContinuousPseudoRiemannianBundle_of_isContinuousMetric`. -/
+class RiemannianBundle.IsContinuousMetric (h : RiemannianBundle E)
+    (g : outParam (ContinuousRiemannianMetric F E)) : Prop where
+  g_eq : h.g = g.toRiemannianMetric
+
 instance (g : ContinuousRiemannianMetric F E) :
-    letI : RiemannianBundle E := ⟨g.toRiemannianMetric⟩;
-    IsContinuousRiemannianBundle F E := by
-  let : RiemannianBundle E := ⟨g.toRiemannianMetric⟩
-  exact ⟨⟨g.inner, g.continuous, fun b v w ↦ rfl⟩⟩
+    RiemannianBundle.IsContinuousMetric F (no_index ⟨g.toRiemannianMetric⟩) g := ⟨rfl⟩
+
+/-- A Riemannian bundle structure defined by a continuous metric is continuous. -/
+instance isContinuousPseudoRiemannianBundle_of_isContinuousMetric [h : RiemannianBundle E]
+    {g : ContinuousRiemannianMetric F E} [hg : RiemannianBundle.IsContinuousMetric F h g] :
+    IsContinuousPseudoRiemannianBundle F E := by
+  obtain ⟨g'⟩ := h
+  obtain rfl : g' = g.toRiemannianMetric := hg.g_eq
+  exact g.isContinuousPseudoRiemannianBundle
 
 end Construction
 

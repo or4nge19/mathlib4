@@ -36,7 +36,7 @@ variable
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
   {M : Type*} [EMetricSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
   [RiemannianBundle (fun (x : M) ↦ TangentSpace I x)]
-  [IsContMDiffRiemannianBundle I ∞ E (fun (x : M) ↦ TangentSpace I x)]
+  [IsContMDiffPseudoRiemannianBundle I ∞ E (fun (x : M) ↦ TangentSpace I x)]
   [IsRiemannianManifold I M]
 ```
 
@@ -44,10 +44,11 @@ To register a `C^n` manifold for a general `n`, one should replace `[IsManifold 
 `[IsManifold I n M] [IsManifold I 1 M]`, where the second one is needed to ensure that the
 tangent bundle is well behaved (not necessary when `n` is concrete like 2 or 3 as there are
 automatic instances for these cases). One can require whatever regularity one wants in the
-`IsContMDiffRiemannianBundle` instance above, for example
-`[IsContMDiffRiemannianBundle I n E (fun (x : M) ↦ TangentSpace I x)]`, and one should also add
-`[IsContinuousRiemannianBundle E (fun (x : M) ↦ TangentSpace I x)]` (as above, Lean cannot infer
-the latter from the former as it cannot guess `n`).
+`IsContMDiffPseudoRiemannianBundle` instance above, for example
+`[IsContMDiffPseudoRiemannianBundle I n E (fun (x : M) ↦ TangentSpace I x)]`, and one should also
+add `[IsContinuousPseudoRiemannianBundle E (fun (x : M) ↦ TangentSpace I x)]` (as above, Lean
+cannot infer the latter from the former as it cannot guess `n`; the lemma
+`IsContMDiffPseudoRiemannianBundle.isContinuousPseudoRiemannianBundle` proves it).
 -/
 
 @[expose] public section
@@ -218,7 +219,7 @@ open Manifold Metric
 open scoped NNReal
 
 variable [RiemannianBundle (fun (x : M) ↦ TangentSpace% x)]
-  [IsManifold I 1 M] [IsContinuousRiemannianBundle E (fun (x : M) ↦ TangentSpace% x)]
+  [IsManifold I 1 M] [IsContinuousPseudoRiemannianBundle E (fun (x : M) ↦ TangentSpace% x)]
 
 /--
 Register on the tangent space to a normed vector space the same `NormedAddCommGroup` structure
