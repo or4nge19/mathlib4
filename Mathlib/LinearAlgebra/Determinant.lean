@@ -655,13 +655,22 @@ theorem isUnit_det (e' : Basis ι R M) : IsUnit (e.det e') :=
 
 end Module.Basis
 
+/-- Any alternating map to an `R`-module `N`, where `ι` has the cardinality of a basis, equals the
+determinant map with respect to that basis times the value of that alternating map on that basis.
+`AlternatingMap.eq_smul_basis_det` is the case `N = R`. -/
+theorem AlternatingMap.eq_smulRight_basis_det {N : Type*} [AddCommGroup N] [Module R N]
+    (f : M [⋀^ι]→ₗ[R] N) : f = e.det.smulRight (f e) :=
+  e.ext_alternating fun i hi ↦ by
+    obtain ⟨σ, rfl⟩ : ∃ σ : Equiv.Perm ι, ⇑σ = i :=
+      ⟨.ofBijective i (Finite.injective_iff_bijective.1 hi), rfl⟩
+    rw [← comp_def, f.map_perm, AlternatingMap.smulRight_apply, e.det.map_perm, e.det_self]
+    simp
+
 /-- Any alternating map to `R` where `ι` has the cardinality of a basis equals the determinant
 map with respect to that basis, multiplied by the value of that alternating map on that basis. -/
 theorem AlternatingMap.eq_smul_basis_det (f : M [⋀^ι]→ₗ[R] R) : f = f e • e.det := by
-  refine Basis.ext_alternating e fun i h => ?_
-  let σ : Equiv.Perm ι := Equiv.ofBijective i (Finite.injective_iff_bijective.1 h)
-  change f (e ∘ σ) = (f e • e.det) (e ∘ σ)
-  simp [AlternatingMap.map_perm, Basis.det_self]
+  ext v
+  simpa [mul_comm] using DFunLike.congr_fun (f.eq_smulRight_basis_det e) v
 
 @[simp]
 theorem AlternatingMap.map_basis_eq_zero_iff {ι : Type*} [Finite ι] (e : Basis ι R M)
@@ -734,6 +743,18 @@ theorem det_map' (b : Basis ι R M) (f : M ≃ₗ[R] M') :
   AlternatingMap.ext <| b.det_map f
 
 end Module.Basis
+
+/-- An endomorphism `L` scales a top-degree alternating map, with values in any module, by
+`LinearMap.det L`. The basis only witnesses that the degree is the rank; `Basis.det_comp` is the
+case `f = e.det`. -/
+theorem AlternatingMap.compLinearMap_eq_det_smul {ι : Type*} [Finite ι] (e : Basis ι R M)
+    {N : Type*} [AddCommGroup N] [Module R N] (f : M [⋀^ι]→ₗ[R] N) (L : M →ₗ[R] M) :
+    f.compLinearMap L = LinearMap.det L • f := by
+  cases nonempty_fintype ι
+  classical
+  rw [f.eq_smulRight_basis_det e]
+  ext v
+  simp [← comp_def, mul_smul]
 
 set_option backward.isDefEq.respectTransparency false in
 @[simp]

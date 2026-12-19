@@ -5243,6 +5243,7 @@ public import Mathlib.LinearAlgebra.AffineSpace.Slope
 public import Mathlib.LinearAlgebra.Alternating.Basic
 public import Mathlib.LinearAlgebra.Alternating.Curry
 public import Mathlib.LinearAlgebra.Alternating.DomCoprod
+public import Mathlib.LinearAlgebra.Alternating.Trace
 public import Mathlib.LinearAlgebra.Alternating.Uncurry.Fin
 public import Mathlib.LinearAlgebra.AnnihilatingPolynomial
 public import Mathlib.LinearAlgebra.Basis.Basic
