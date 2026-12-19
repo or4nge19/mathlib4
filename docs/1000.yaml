@@ -1875,7 +1875,7 @@ Q1752516:
 
 Q1752621:
   title: Sylvester's law of inertia
-  decl: QuadraticForm.equivalent_one_zero_neg_one_weighted_sum_squared
+  decl: QuadraticForm.equivalent_iff_sigPos_eq_and_sigNeg_eq_and_finrank_radical_eq
 
 Q1752988:
   title: Kutta–Joukowski theorem

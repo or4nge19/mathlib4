@@ -6,24 +6,45 @@ Authors: David Loeffler
 
 module
 
+public import Mathlib.Basic.Sign.Defs
 public import Mathlib.LinearAlgebra.QuadraticForm.Radical
+
+import Mathlib.Basic.Sign.Basic
 
 /-!
 # Signature of a quadratic form
 
-We define the signature of a quadratic form over a linearly ordered field, and show that it can be
-computed from any sum-of-squares representation.
+We define the signature of a quadratic form over a linearly ordered field, show that it can be
+computed from any sum-of-squares representation, and show that together with the dimension of the
+radical it classifies quadratic forms up to equivalence over Euclidean fields.
+
+A _Euclidean field_ is here a linearly ordered field in which every nonnegative element is a
+square, such as `ℝ` (`Real.isSquare_iff.2`) or any real closed field (`IsSquare.of_nonneg`); the
+results below take this as a hypothesis `hsq : ∀ {x : 𝕜}, 0 ≤ x → IsSquare x`.
 
 ## Main results and definitions
 
-* `QuadraticForm.sigPos`, `QuadraticForm.sigNeg`: for a quadratic form `Q`, the maximal dimension
-  of a subspace on which `Q` is positive-definite (resp. negative-definite).
-* `QuadraticForm.sigPos_of_equiv_weightedSumOfSquares`,
-  `QuadraticForm.sigNeg_of_equiv_weightedSumOfSquares`: for any isomorphism from `Q` to a
-  weighted sum of squares, `Q.sigPos` and `Q.sigNeg` are the number of positive and negative
-  weights. (This is the uniqueness part of **Sylvester's law of inertia**; the existence is
-  `QuadraticForm.equivalent_one_zero_neg_one_weighted_sum_squared` in file
+* `sigPos`, `sigNeg`: for a quadratic form `Q`, the maximal dimension of a subspace on which `Q`
+  is positive-definite (resp. negative-definite).
+* `QuadraticForm.sigPos_of_equiv_weightedSumSquares`,
+  `QuadraticForm.sigNeg_of_equiv_weightedSumSquares`: for any isomorphism from `Q` to a
+  weighted sum of squares, `sigPos Q` and `sigNeg Q` are the number of positive and negative
+  weights. (This is the uniqueness part of **Sylvester's law of inertia**; over `ℝ` the existence
+  is `QuadraticForm.equivalent_one_zero_neg_one_weighted_sum_squared` in file
   `Mathlib.LinearAlgebra.QuadraticForm.Real`.)
+* `QuadraticForm.equivalent_iff_sigPos_eq_and_sigNeg_eq_and_finrank_radical_eq`: over a
+  Euclidean field, two quadratic forms on finite-dimensional spaces are equivalent if and only if
+  they have the same `sigPos`, `sigNeg` and radical dimension.
+* `QuadraticForm.equivalent_iff_sigPos_eq_and_sigNeg_eq`,
+  `QuadraticForm.equivalent_iff_finrank_eq_and_sigNeg_eq`: the same for forms with trivial
+  radical, which are classified by `sigPos` and `sigNeg`, or by dimension and `sigNeg`.
+
+The hypothesis on squares cannot be dropped: over `ℚ`, the forms `x ↦ x ^ 2` and `x ↦ 2 * x ^ 2`
+have the same signature but are not equivalent.
+
+## References
+
+* {cite "bourbaki2007"}[N. Bourbaki, _Algèbre. Chapitre IX_]
 
 ## Acknowledgements
 
@@ -96,6 +117,9 @@ lemma le_sigPos_of_posDef [Module.Finite R M] [StrongRankCondition R]
 /-- For quadratic forms on finite-dimensional spaces, the maximal finrank of a negative-definite
 subspace of `M`. (Defined as `0` if `M` is infinite-dimensional). -/
 def sigNeg : ℕ := sigPos (-Q)
+
+lemma sigNeg_le_finrank : sigNeg Q ≤ Module.finrank R M :=
+  sigPos_le_finrank (-Q)
 
 /-- Defining property of `sigNeg`. -/
 lemma sigNeg_isGreatest [Module.Finite R M] [StrongRankCondition R] : IsGreatest
@@ -236,6 +260,17 @@ lemma sigPos_add_sigNeg_add_radical [FiniteDimensional 𝕜 M] :
   convert QuadraticForm.sigPos_add_sigNeg_add_radical₁ (w := w)
   exact Eq.symm (Nat.card_fin (Module.finrank 𝕜 M))
 
+/-- A quadratic form with trivial radical has `sigPos Q + sigNeg Q = finrank 𝕜 M`. Both sides
+are `0` if `M` is infinite-dimensional. -/
+lemma sigPos_add_sigNeg_of_radical_eq_bot (hQ : Q.radical = ⊥) :
+    sigPos Q + sigNeg Q = Module.finrank 𝕜 M := by
+  by_cases hM : Module.Finite 𝕜 M
+  · rw [← sigPos_add_sigNeg_add_radical (Q := Q), hQ, finrank_bot, add_zero]
+  · have h₁ := sigPos_le_finrank Q
+    have h₂ := sigNeg_le_finrank Q
+    rw [Module.finrank_of_not_finite hM] at h₁ h₂ ⊢
+    lia
+
 /-- Uniqueness part of **Sylvester's law of inertia** (positive part):
 for any weighted sum of squares equivalent to `Q`,
 the number of strictly positive weights is equal to `sigPos Q`. -/
@@ -251,5 +286,91 @@ lemma sigNeg_of_equiv_weightedSumSquares (hQ : Equivalent Q (weightedSumSquares 
     sigNeg Q = {i | w i < 0}.ncard := by
   rw [hQ.sigNeg_eq]
   exact sigNeg_weightedSumSquares
+
+/-! ### Classification over Euclidean fields
+
+A Euclidean field is a linearly ordered field in which every nonnegative element is a square. Each
+result of this section takes that property as its hypothesis `hsq`: over `ℝ` pass
+`Real.isSquare_iff.2`, over a real closed field `IsSquare.of_nonneg`. Over such fields quadratic
+forms on finite-dimensional spaces are classified by `sigPos`, `sigNeg` and the dimension of the
+radical. The forward implications need neither `hsq` nor finite dimension: they are
+`QuadraticMap.Equivalent.sigPos_eq`, `QuadraticMap.Equivalent.sigNeg_eq` and
+`QuadraticMap.Equivalent.rank_radical_eq`. -/
+
+section Classification
+
+open SignType
+
+variable {Q' : QuadraticForm 𝕜 M'}
+
+/-- Over a Euclidean field, a weighted sum of squares is equivalent to the one whose weights are
+the signs of its weights. Over `ℝ` the isometry itself is
+`QuadraticForm.isometryEquivSignWeightedSumSquares`. -/
+theorem equivalent_weightedSumSquares_sign (hsq : ∀ {x : 𝕜}, 0 ≤ x → IsSquare x) :
+    Equivalent (weightedSumSquares 𝕜 w) (weightedSumSquares 𝕜 fun i ↦ (sign (w i) : 𝕜)) := by
+  have h (i : ι) : ∃ u : 𝕜ˣ, (sign (w i) : 𝕜) * u ^ 2 = w i := by
+    obtain hi | hi := eq_or_ne (w i) 0
+    · exact ⟨1, by simp [hi]⟩
+    obtain ⟨r, hr⟩ := hsq (abs_nonneg (w i))
+    refine ⟨Units.mk0 r fun hr0 ↦ hi ?_, ?_⟩
+    · simpa [hr0] using hr
+    · rw [Units.val_mk0, pow_two, ← hr, sign_mul_abs]
+  choose u hu using h
+  exact ⟨isometryEquivWeightedSumSquaresWeightedSumSquares u hu⟩
+
+/-- **Sylvester's law of inertia**, classification: over a Euclidean field, two quadratic forms on
+finite-dimensional spaces are equivalent if and only if they have the same `sigPos`, `sigNeg` and
+radical dimension. -/
+theorem equivalent_iff_sigPos_eq_and_sigNeg_eq_and_finrank_radical_eq
+    [FiniteDimensional 𝕜 M] [FiniteDimensional 𝕜 M'] (hsq : ∀ {x : 𝕜}, 0 ≤ x → IsSquare x) :
+    Equivalent Q Q' ↔ sigPos Q = sigPos Q' ∧ sigNeg Q = sigNeg Q' ∧
+      Module.finrank 𝕜 Q.radical = Module.finrank 𝕜 Q'.radical := by
+  refine ⟨fun h ↦ ⟨h.sigPos_eq, h.sigNeg_eq, h.rank_radical_eq⟩, fun ⟨hp, hn, hr⟩ ↦ ?_⟩
+  have : Invertible (2 : 𝕜) := invertibleOfNonzero two_ne_zero
+  obtain ⟨w, hw⟩ := Q.equivalent_weightedSumSquares
+  obtain ⟨w', hw'⟩ := Q'.equivalent_weightedSumSquares
+  rw [sigPos_of_equiv_weightedSumSquares hw, sigPos_of_equiv_weightedSumSquares hw'] at hp
+  rw [sigNeg_of_equiv_weightedSumSquares hw, sigNeg_of_equiv_weightedSumSquares hw'] at hn
+  rw [finrank_radical_of_equiv_weightedSumSquares hw,
+    finrank_radical_of_equiv_weightedSumSquares hw'] at hr
+  rw [← Nat.card_coe_set_eq, ← Nat.card_coe_set_eq, Set.coe_ofPred, Set.coe_ofPred] at hp hn hr
+  have hcard (s : SignType) :
+      Nat.card {i // sign (w i) = s} = Nat.card {j // sign (w' j) = s} := by
+    cases s <;> simp only [sign_eq_zero_iff, sign_eq_neg_one_iff, sign_eq_one_iff] <;> assumption
+  have e (s : SignType) : {i // sign (w i) = s} ≃ {j // sign (w' j) = s} :=
+    Fintype.equivOfCardEq (by simpa only [Nat.card_eq_fintype_card] using hcard s)
+  have hσ (i) : sign (w' (Equiv.ofFiberEquiv e i)) = sign (w i) := Equiv.ofFiberEquiv_map e i
+  have hsign : Equivalent (weightedSumSquares 𝕜 fun i ↦ (sign (w i) : 𝕜))
+      (weightedSumSquares 𝕜 fun j ↦ (sign (w' j) : 𝕜)) :=
+    ⟨.trans (weightedSumSquaresCongr (funext fun i ↦ by simp only [Function.comp_apply, hσ]))
+      (weightedSumSquaresReindex _ (.ofFiberEquiv e)).symm⟩
+  exact hw.trans <| (equivalent_weightedSumSquares_sign hsq).trans <|
+    hsign.trans <| (equivalent_weightedSumSquares_sign hsq).symm.trans hw'.symm
+
+/-- **Sylvester's law of inertia** for nondegenerate forms: over a Euclidean field, two quadratic
+forms with trivial radical on finite-dimensional spaces are equivalent if and only if they have the
+same `sigPos` and `sigNeg`. A hypothesis `hQ : Q.Nondegenerate` is passed as
+`hQ.radical_eq_bot`. -/
+theorem equivalent_iff_sigPos_eq_and_sigNeg_eq [FiniteDimensional 𝕜 M]
+    [FiniteDimensional 𝕜 M'] (hsq : ∀ {x : 𝕜}, 0 ≤ x → IsSquare x) (hQ : Q.radical = ⊥)
+    (hQ' : Q'.radical = ⊥) :
+    Equivalent Q Q' ↔ sigPos Q = sigPos Q' ∧ sigNeg Q = sigNeg Q' := by
+  rw [equivalent_iff_sigPos_eq_and_sigNeg_eq_and_finrank_radical_eq hsq, hQ, hQ', finrank_bot,
+    finrank_bot]
+  exact ⟨fun h ↦ ⟨h.1, h.2.1⟩, fun h ↦ ⟨h.1, h.2, rfl⟩⟩
+
+/-- **Sylvester's law of inertia** for nondegenerate forms, by dimension and `sigNeg`: over a
+Euclidean field, two quadratic forms with trivial radical on finite-dimensional spaces are
+equivalent if and only if the spaces have the same dimension and the forms the same `sigNeg`. A
+hypothesis `hQ : Q.Nondegenerate` is passed as `hQ.radical_eq_bot`. -/
+theorem equivalent_iff_finrank_eq_and_sigNeg_eq [FiniteDimensional 𝕜 M]
+    [FiniteDimensional 𝕜 M'] (hsq : ∀ {x : 𝕜}, 0 ≤ x → IsSquare x) (hQ : Q.radical = ⊥)
+    (hQ' : Q'.radical = ⊥) :
+    Equivalent Q Q' ↔ Module.finrank 𝕜 M = Module.finrank 𝕜 M' ∧ sigNeg Q = sigNeg Q' := by
+  rw [equivalent_iff_sigPos_eq_and_sigNeg_eq hsq hQ hQ', ← sigPos_add_sigNeg_of_radical_eq_bot hQ,
+    ← sigPos_add_sigNeg_of_radical_eq_bot hQ']
+  exact ⟨fun ⟨h₁, h₂⟩ ↦ ⟨by lia, h₂⟩, fun ⟨h₁, h₂⟩ ↦ ⟨by lia, h₂⟩⟩
+
+end Classification
 
 end QuadraticForm

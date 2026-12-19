@@ -208,7 +208,7 @@ Bilinear and Quadratic Forms Over a Vector Space:
     adjoint endomorphism: 'LinearMap.BilinForm.leftAdjointOfNondegenerate'
     Sylvester's law of inertia (existence): 'QuadraticForm.equivalent_one_zero_neg_one_weighted_sum_squared'
     Sylvester's law of inertia (uniqueness): 'QuadraticForm.sigPos_of_equiv_weightedSumSquares'
-    real classification: 'QuadraticForm.equivalent_one_zero_neg_one_weighted_sum_squared'
+    real classification: 'QuadraticForm.equivalent_iff_sigPos_eq_and_sigNeg_eq_and_finrank_radical_eq'
     complex classification: 'QuadraticForm.equivalent_weightedSumSquares_of_isAlgClosed'
     Gram-Schmidt orthogonalisation: 'InnerProductSpace.gramSchmidt_orthogonal'
   Euclidean and Hermitian spaces:
