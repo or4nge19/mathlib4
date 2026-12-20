@@ -19,11 +19,10 @@ pairing of two continuous maps into the same fibers of the bundle is continuous
 (`Continuous.pseudoInner_bundle`), and the form itself is a continuous section of the bundle of
 bilinear forms (`IsContinuousPseudoRiemannianBundle.continuous_pseudoInnerSL`).
 
-On fibers with an inner product, the form is the inner product, through
-`InnerProductSpace.toPseudoInnerProductSpace`. A continuous Riemannian bundle is therefore the case
-`[∀ x, NormedAddCommGroup (E x)] [∀ x, InnerProductSpace ℝ (E x)]
-[IsContinuousPseudoRiemannianBundle F E]`, and `Continuous.inner_bundle` is
-`Continuous.pseudoInner_bundle` in this case.
+When the pseudo-inner products on the fibers are supplied by
+`InnerProductSpace.toPseudoInnerProductSpace`, the pairing is the ordinary inner product and this
+condition specializes to the continuous Riemannian condition. In this case,
+`Continuous.pseudoInner_bundle` specializes to `Continuous.inner_bundle`.
 
 ## Implementation notes
 
@@ -44,9 +43,9 @@ with a preexisting one, such as the tangent spaces of a manifold.
 
 The scalars are `ℝ`, as the form is compared with a section of the bundle of real bilinear forms.
 Over a field with a nontrivial involution, a pseudo-inner product is conjugate-linear in its first
-argument (`pseudoInner_smul_left`), so it agrees with a bilinear form only on zero fibers. Nothing
-is lost for Hermitian metrics: a Hermitian form `h` is determined by its real part, a nondegenerate
-symmetric real bilinear form, through `h v w = re (h v w) - I * re (h v (I • w))`.
+argument (`pseudoInner_smul_left`), so it agrees with a bilinear form only on zero fibers. Over `ℂ`,
+a nondegenerate Hermitian form `h` is determined by its real part, a nondegenerate symmetric real
+bilinear form, through `h v w = re (h v w) - I * re (h v (I • w))`.
 
 ## Tags
 
@@ -68,8 +67,8 @@ variable (F E) in
 /-- Consider a real vector bundle in which each fiber carries a pseudo-inner product. We say that
 the bundle is _pseudo-Riemannian_ if the form depends continuously on the base point. This
 assumption is spelled `IsContinuousPseudoRiemannianBundle F E` where `F` is the model fiber, and
-`E : B → Type*` is the bundle. On fibers with an inner product, it says that the bundle is a
-continuous Riemannian bundle. -/
+`E : B → Type*` is the bundle. For the forms supplied by
+`InnerProductSpace.toPseudoInnerProductSpace`, this is the continuous Riemannian condition. -/
 class IsContinuousPseudoRiemannianBundle : Prop where
   /-- There exists a bilinear form, depending continuously on the base point and defining the
   pseudo-inner product in the fibers. This is expressed as an existence statement so that it is

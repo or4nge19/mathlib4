@@ -37,9 +37,6 @@ section Smooth
 
 variable [IsContMDiffPseudoRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
 
-set_option maxHeartbeats 1000 in -- uses about 280 as of 2026-12-19
-example : IsContMDiffPseudoRiemannianBundle I 1 E (fun x : M ↦ TangentSpace I x) := inferInstance
-
 /-- The pairing lemmas give the smoothness of inner products. -/
 example {X Y : Π x : M, TangentSpace I x} (hX : CMDiff ∞ (T% X)) (hY : CMDiff ∞ (T% Y)) :
     CMDiff ∞ (fun x ↦ inner ℝ (X x) (Y x)) :=
@@ -91,6 +88,32 @@ example (h : IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)) :
       Continuous (fun b ↦ TotalSpace.mk' (E →L[ℝ] E →L[ℝ] ℝ) b (g b))
       ∧ ∀ (x : M) (v w : TangentSpace I x), inner ℝ v w = g x v w :=
   h.exists_continuous
+
+variable {n n' : ℕ∞ω} {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+  {V : M → Type*} [TopologicalSpace (TotalSpace F V)]
+  [∀ x, NormedAddCommGroup (V x)] [∀ x, InnerProductSpace ℝ (V x)]
+  [FiberBundle F V] [VectorBundle ℝ F V]
+
+example (h : IsContinuousRiemannianBundle F V) : IsContinuousRiemannianBundle F V :=
+  ⟨IsContinuousRiemannianBundle.exists_continuous (self := h)⟩
+
+example [h : IsContMDiffRiemannianBundle I n F V] (hn : n' ≤ n) :
+    IsContMDiffRiemannianBundle I n' F V :=
+  @IsContMDiffRiemannianBundle.of_le _ _ _ _ _ I n n' _ _ _ F _ _ V _ _ _ _ _ h hn
+
+variable [∀ x, PseudoInnerProductSpace ℝ (V x)]
+
+/-- Lowering the regularity of the inner products still works in the presence of a different
+family of pseudo-inner products. -/
+example [IsContMDiffRiemannianBundle I n F V] (hn : n' ≤ n) :
+    IsContMDiffRiemannianBundle I n' F V :=
+  IsContMDiffRiemannianBundle.of_le hn
+
+/-- Select the inner products locally for anonymous construction. -/
+example (h : IsContMDiffRiemannianBundle I n F V) : IsContMDiffRiemannianBundle I n F V := by
+  let _ : ∀ x, PseudoInnerProductSpace ℝ (V x) :=
+    fun x ↦ InnerProductSpace.toPseudoInnerProductSpace
+  exact ⟨IsContMDiffRiemannianBundle.exists_contMDiff (self := h)⟩
 
 end Deprecated
 
@@ -200,6 +223,40 @@ example (x : B) (v : Bundle.Trivial B ℝ x) (hv : v ≠ 0) :
   (PseudoInnerProductSpace.pseudoInner_neg v v).trans_lt
     (neg_lt_zero.mpr (real_inner_self_pos.mpr hv))
 
+noncomputable section
+
+open ContinuousLinearMap
+
+local instance : PseudoInnerProductSpace ℝ (ℝ × ℝ) where
+  pseudoInnerSL := (fst ℝ ℝ ℝ).smulRight (fst ℝ ℝ ℝ) - (snd ℝ ℝ ℝ).smulRight (snd ℝ ℝ ℝ)
+  pseudoInner_conj_symm v w :=
+    (by simp [mul_comm] : star (w.1 * v.1 - w.2 * v.2) = v.1 * w.1 - v.2 * w.2)
+  pseudoInner_nondegenerate v h := by
+    have hv (w : ℝ × ℝ) : v.1 * w.1 - v.2 * w.2 = 0 := h w
+    exact Prod.ext (by simpa using hv (1, 0)) (by simpa using hv (0, 1))
+
+-- On a product fiber, instance search can pick the product bundle structures instead of the
+-- trivial ones. This limitation is inherited from master. Select the trivial structures locally
+-- so both the continuous and the analytic trivial-bundle instances apply.
+attribute [local instance high] Bundle.Trivial.topologicalSpace Bundle.Trivial.fiberBundle
+  Bundle.Trivial.vectorBundle
+
+example : IsContinuousPseudoRiemannianBundle (ℝ × ℝ) (Bundle.Trivial B (ℝ × ℝ)) :=
+  inferInstance
+
+example : IsContMDiffPseudoRiemannianBundle IB ω (ℝ × ℝ) (Bundle.Trivial B (ℝ × ℝ)) :=
+  inferInstance
+
+/-- The diagonal of the form takes both signs on every fiber. -/
+example (x : B) : ∃ v w : Bundle.Trivial B (ℝ × ℝ) x,
+    0 < pseudoInner ℝ v v ∧ pseudoInner ℝ w w < 0 := by
+  have h (v w : Bundle.Trivial B (ℝ × ℝ) x) :
+      pseudoInner ℝ v w = v.1 * w.1 - v.2 * w.2 := rfl
+  refine ⟨(1, 0), (0, 1), ?_⟩
+  norm_num [h]
+
+end
+
 end Trivial
 
 section Construction
@@ -244,9 +301,17 @@ example {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F] (x : F) :
 
 attribute [local instance] pseudoInnerProductSpaceTangentSpaceVectorSpace
 
+variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [PseudoInnerProductSpace ℝ F]
+
 /-- A vector space with a pseudo-inner product is a pseudo-Riemannian manifold. -/
-example {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [PseudoInnerProductSpace ℝ F] :
+example :
     IsContMDiffPseudoRiemannianBundle 𝓘(ℝ, F) 1 F (fun x : F ↦ TangentSpace 𝓘(ℝ, F) x) :=
+  inferInstance
+
+local instance : IsContinuousPseudoRiemannianBundle F (fun x : F ↦ TangentSpace 𝓘(ℝ, F) x) :=
+  (isContMDiffPseudoRiemannianBundle_tangentSpace (F := F)).isContinuousPseudoRiemannianBundle
+
+example : IsContinuousPseudoRiemannianBundle F (fun x : F ↦ TangentSpace 𝓘(ℝ, F) x) :=
   inferInstance
 
 end VectorSpace

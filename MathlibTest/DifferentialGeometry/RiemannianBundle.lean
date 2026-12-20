@@ -4,8 +4,8 @@ import Mathlib.Geometry.Manifold.Riemannian.Basic
 /-!
 # Tests for the `IsContMDiffPseudoRiemannianBundle` instances of Riemannian bundles
 
-A Riemannian bundle structure defined by a `C^n` metric is found to be `C^n` by instance search, and
-a search that does not involve such a metric does not pay for that instance.
+Instance search finds that a Riemannian bundle structure defined by a `C^n` metric is `C^n`.
+Instance search for lower regularity remains fast in the absence of a defining metric.
 -/
 
 open Bundle

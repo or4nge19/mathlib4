@@ -56,15 +56,15 @@ variable
 local notation "⟪" x ", " y "⟫" => inner ℝ x y
 
 variable (F E) in
-/-- A continuous Riemannian bundle is a continuous pseudo-Riemannian bundle whose fibers have an
-inner product. -/
+/-- A continuous Riemannian bundle is a continuous pseudo-Riemannian bundle for the pseudo-inner
+products supplied by `InnerProductSpace.toPseudoInnerProductSpace`. -/
 @[deprecated IsContinuousPseudoRiemannianBundle +typeChanged (since := "2026-12-19")]
 abbrev IsContinuousRiemannianBundle : Prop := IsContinuousPseudoRiemannianBundle F E
 
 set_option linter.deprecated false in
 @[deprecated IsContinuousPseudoRiemannianBundle.exists_continuous +typeChanged
   (since := "2026-12-19")]
-lemma IsContinuousRiemannianBundle.exists_continuous [IsContinuousRiemannianBundle F E] :
+lemma IsContinuousRiemannianBundle.exists_continuous [self : IsContinuousRiemannianBundle F E] :
     ∃ g : (Π x, E x →L[ℝ] E x →L[ℝ] ℝ),
       Continuous (fun (x : B) ↦ TotalSpace.mk' (F →L[ℝ] F →L[ℝ] ℝ) x (g x))
       ∧ ∀ (x : B) (v w : E x), ⟪v, w⟫ = g x v w :=

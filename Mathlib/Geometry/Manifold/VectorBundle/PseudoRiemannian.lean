@@ -22,10 +22,9 @@ bilinear forms (`IsContMDiffPseudoRiemannianBundle.contMDiff_pseudoInnerSL`). A 
 pseudo-Riemannian bundle is a continuous one
 (`IsContMDiffPseudoRiemannianBundle.isContinuousPseudoRiemannianBundle`).
 
-On fibers with an inner product, the form is the inner product, through
-`InnerProductSpace.toPseudoInnerProductSpace`, and a `C^n` Riemannian bundle is the case
-`[∀ x, NormedAddCommGroup (E x)] [∀ x, InnerProductSpace ℝ (E x)]
-[IsContMDiffPseudoRiemannianBundle IB n F E]`.
+When the pseudo-inner products on the fibers are supplied by
+`InnerProductSpace.toPseudoInnerProductSpace`, the pairing is the ordinary inner product and this
+condition specializes to the `C^n` Riemannian condition.
 
 The following code block is the standard way to say "Let `E` be a smooth vector bundle equipped
 with a `C^n` pseudo-Riemannian structure over a `C^n` manifold `B`":
@@ -63,9 +62,17 @@ product space, it would be a second instance, not equal at instance reducibility
 products of the canonical Riemannian metric.
 
 If the fibers also carry an inner product, as with an auxiliary Riemannian metric in general
-relativity, then `pseudoInner ℝ` and the statements of this class use the local family of
-pseudo-inner products, which typeclass inference tries first. The auxiliary metric is then best
-carried as data, `Bundle.ContMDiffRiemannianMetric`, whose smoothness is a field.
+relativity, typeclass inference prefers a local family of pseudo-inner products. Both
+`pseudoInner ℝ` and the pseudo-Riemannian bundle predicates then use that family. The auxiliary
+metric can be carried as data in `Bundle.ContMDiffRiemannianMetric`, whose smoothness is a field.
+
+The deprecated Riemannian bundle abbreviations still refer to the ordinary inner products.
+When migrating proofs, anonymous construction `⟨…⟩` can pick up an independent local family.
+To construct the Riemannian condition, first select the canonical family locally with
+```
+let _ : ∀ x, PseudoInnerProductSpace ℝ (E x) :=
+  fun x ↦ InnerProductSpace.toPseudoInnerProductSpace
+```
 
 The scalars are `ℝ`, for the reason explained in `Mathlib.Topology.VectorBundle.PseudoRiemannian`.
 
@@ -105,8 +112,8 @@ variable (IB n F E) in
 the bundle is _`C^n` pseudo-Riemannian_ if the form depends `C^n` on the base point: some `C^n`
 section of the bundle of bilinear forms agrees with it on every fiber. This assumption is spelled
 `IsContMDiffPseudoRiemannianBundle IB n F E` where `IB` is the model space of the base, `n` is the
-smoothness, `F` is the model fiber, and `E : B → Type*` is the bundle. On fibers with an inner
-product, it says that the bundle is a `C^n` Riemannian bundle. -/
+smoothness, `F` is the model fiber, and `E : B → Type*` is the bundle. For the forms supplied by
+`InnerProductSpace.toPseudoInnerProductSpace`, this is the `C^n` Riemannian condition. -/
 class IsContMDiffPseudoRiemannianBundle : Prop where
   /-- There exists a bilinear form, depending `C^n` on the base point and defining the
   pseudo-inner product in the fibers. -/

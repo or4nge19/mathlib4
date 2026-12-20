@@ -54,7 +54,7 @@ section
 
 variable
   {EB : Type*} [NormedAddCommGroup EB] [NormedSpace ℝ EB]
-  {HB : Type*} [TopologicalSpace HB] {IB : ModelWithCorners ℝ EB HB} {n : ℕ∞ω}
+  {HB : Type*} [TopologicalSpace HB] {IB : ModelWithCorners ℝ EB HB} {n n' : ℕ∞ω}
   {B : Type*} [TopologicalSpace B] [ChartedSpace HB B]
   {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
   {E : B → Type*} [TopologicalSpace (TotalSpace F E)] [∀ x, NormedAddCommGroup (E x)]
@@ -64,23 +64,26 @@ variable
 local notation "⟪" x ", " y "⟫" => inner ℝ x y
 
 variable (IB n F E) in
-/-- A `C^n` Riemannian bundle is a `C^n` pseudo-Riemannian bundle whose fibers have an inner
-product. -/
+/-- A `C^n` Riemannian bundle is a `C^n` pseudo-Riemannian bundle for the pseudo-inner products
+supplied by `InnerProductSpace.toPseudoInnerProductSpace`. -/
 @[deprecated IsContMDiffPseudoRiemannianBundle +typeChanged (since := "2026-12-19")]
 abbrev IsContMDiffRiemannianBundle : Prop := IsContMDiffPseudoRiemannianBundle IB n F E
 
 set_option linter.deprecated false in
 @[deprecated IsContMDiffPseudoRiemannianBundle.exists_contMDiff +typeChanged
   (since := "2026-12-19")]
-lemma IsContMDiffRiemannianBundle.exists_contMDiff [IsContMDiffRiemannianBundle IB n F E] :
+lemma IsContMDiffRiemannianBundle.exists_contMDiff [self : IsContMDiffRiemannianBundle IB n F E] :
     ∃ g : Π (x : B), E x →L[ℝ] E x →L[ℝ] ℝ,
       ContMDiff IB (IB.prod 𝓘(ℝ, F →L[ℝ] F →L[ℝ] ℝ)) n
         (fun b ↦ TotalSpace.mk' (F →L[ℝ] F →L[ℝ] ℝ) b (g b))
       ∧ ∀ (x : B) (v w : E x), ⟪v, w⟫ = g x v w :=
   IsContMDiffPseudoRiemannianBundle.exists_contMDiff
 
-@[deprecated (since := "2026-12-19")]
-alias IsContMDiffRiemannianBundle.of_le := IsContMDiffPseudoRiemannianBundle.of_le
+set_option linter.deprecated false in
+@[deprecated IsContMDiffPseudoRiemannianBundle.of_le +typeChanged (since := "2026-12-19")]
+lemma IsContMDiffRiemannianBundle.of_le [h : IsContMDiffRiemannianBundle IB n F E] (h' : n' ≤ n) :
+    IsContMDiffRiemannianBundle IB n' F E :=
+  IsContMDiffPseudoRiemannianBundle.of_le h'
 
 /-- A trivial vector bundle, in which the model fiber has a scalar product,
 is a Riemannian bundle. -/
